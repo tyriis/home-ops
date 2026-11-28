@@ -16,8 +16,8 @@ doco-cd lane and no Flux review or rollback on the stack itself. Bifrost is
 also a legacy appliance OS slated for replacement by the NixOS pilot
 `bifrostix` (ADR-0026). Where should the manager run, on what state store,
 and with which login path? Scope: the manager's host, state store, and
-authentication only. The edge agents on the Docker hosts — the supervisor
-role ADR-0024 gave Arcane — are unchanged by this decision.
+authentication only. This decision does not change the edge agents on the
+Docker hosts. ADR-0024 gives them the doco-cd supervisor role.
 
 ## Decision Drivers
 
@@ -44,15 +44,16 @@ only option that satisfies both the recovery driver (barman-backuped
 Postgres instead of a one-way SQLite migration) and the GitOps driver, and
 it removes the manager from the bifrost sunset instead of migrating it.
 
-Implementation, as landed in PR #12241: app-template HelmRelease in
+Implementation, as landed in PR #12241: an app-template HelmRelease runs in
 `kubernetes/utility/apps/kube-tools/arcane/` behind the Envoy Gateway
-HTTPRoute `arcane.techtales.io`; `ARCANE_LOCAL_DOCKER_ENABLED=false` (added
-upstream in v3.2.0) because the manager drives no local Docker — every
-managed host is an edge agent that dials out; `ARCANE_DATABASE_URL` on a
-dedicated CNPG cluster `arcane-db` with barman-cloud WAL archiving and
-nightly backups to the shared `cnpg` bucket; OIDC via `ARCANE_OIDC_*` with
-the client issued declaratively through `techtales-io/terraform-pocket-id`;
-a volsync PVC that keeps only the git work dir and uploads.
+HTTPRoute `arcane.techtales.io`. The manager sets
+`ARCANE_LOCAL_DOCKER_ENABLED=false`, a switch upstream added in v3.2.0,
+because it drives no local Docker. Every managed host is an edge agent that
+dials out. `ARCANE_DATABASE_URL` points at a dedicated CNPG cluster
+`arcane-db`. barman-cloud archives WAL continuously, and nightly backups
+land in the shared `cnpg` bucket. OIDC runs through `ARCANE_OIDC_*`, with
+the client issued declaratively through `techtales-io/terraform-pocket-id`.
+A volsync PVC keeps only the git work dir and uploads.
 
 ### Consequences
 
@@ -64,11 +65,11 @@ a volsync PVC that keeps only the git work dir and uploads.
 * Good, because bifrost can retire under ADR-0026 with one stack less to
   re-home.
 * Bad, because Arcane's built-in system-backup feature does not work in
-  socket-less mode; the CNPG chain replaces it.
-* Bad, because "Update All" in the UI no longer upgrades the manager itself;
-  its image is Flux and renovate territory.
-* Bad, because the gRPC tunnel plane is dropped: agents run the `websocket`
-  transport, since gRPC would need an h2c upstream on Envoy Gateway.
+  socket-less mode. The CNPG chain replaces it.
+* Bad, because "Update All" in the UI no longer upgrades the manager itself.
+  Flux and renovate own the manager image.
+* Bad, because agents run the `websocket` transport instead of gRPC. gRPC
+  would need an h2c upstream on Envoy Gateway.
 * Neutral, because a seventh CNPG cluster adds one more instance to run and
   back up — offset by reusing the existing operator, bucket and alerts.
 
