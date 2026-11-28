@@ -54,6 +54,11 @@ dials out. `ARCANE_DATABASE_URL` points at a dedicated CNPG cluster
 land in the shared `cnpg` bucket. OIDC runs through `ARCANE_OIDC_*`, with
 the client issued declaratively through `techtales-io/terraform-pocket-id`.
 A volsync PVC keeps only the git work dir and uploads.
+The tunnel route is gRPC-ready at merge: a `Backend` with
+`appProtocols: gateway.envoyproxy.io/h2c` fronts the `application/grpc`
+POSTs on `/api/tunnel/connect`, while websocket and the UI keep the plain
+Service — the split issue #11139 proved on Traefik. A `BackendTrafficPolicy`
+clears the stream-idle timeout that would drop quiet tunnels.
 
 ### Consequences
 
@@ -68,10 +73,8 @@ A volsync PVC keeps only the git work dir and uploads.
   itself. Renovate PRs delivered every manager image on bifrost, never that
   button. A manager upgrading itself through its own UI repeats the
   circularity ADR-0024 rejected for doco-cd.
-* Bad, because agents run the `websocket` transport instead of gRPC. gRPC
-  needs an h2c upstream on Envoy Gateway. Restore it with a `Backend`
-  resource that declares `appProtocols: gateway.envoyproxy.io/h2c` for
-  `/api/tunnel/connect`, then move the agents back to gRPC.
+* Neutral, because the open end is the agent env, not the gateway. The
+  cut-over PR sets agents to `auto`: gRPC first, websocket as fallback.
 * Neutral, because Arcane's built-in system-backup feature does not work in
   socket-less mode. Nobody used it on bifrost, and the CNPG chain covers
   state recovery.
@@ -85,7 +88,8 @@ with zero restarts under the `./arcane health` exec probe, both
 ExternalSecrets `SecretSynced`, HTTPRoute Accepted and ResolvedRefs under
 `.status.parents`, the login page and `/login/backup` answering 200, an OIDC
 sign-in round-tripping through `id.techtales.io`, and one barman backup
-present under `s3://cnpg/utility/arcane`.
+present under `s3://cnpg/utility/arcane`. After the agent cut-over, each
+agent tunnel reports `transport=grpc` (acceptance bar: issue #11139).
 
 ## More Information
 

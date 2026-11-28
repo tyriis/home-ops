@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/backendtrafficpolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: arcane
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: arcane
+  timeout:
+    http:
+      # Long-lived agent tunnels idle between messages; the Envoy default
+      # stream-idle timeout would drop them (Traefik readTimeout analogue,
+      # issue #11139).
+      streamIdleTimeout: 0s
+      requestTimeout: 0s
