@@ -32,6 +32,7 @@ spec:
       # same depName, so Renovate lands both oci-repository.yaml in one PR.
       clusterPath: kubernetes/main/flux
       commentTag: main
+      statusCheckName: Konflate / main
       prFilterExpr: pr.labels.exists(l, l.name == "cluster/main") || !pr.labels.exists(l, l.name.startsWith("cluster/"))
     secret:
       existingSecret: konflate-config
