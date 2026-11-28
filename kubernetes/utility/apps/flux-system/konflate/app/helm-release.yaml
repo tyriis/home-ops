@@ -1,0 +1,54 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: konflate
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: konflate
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    config:
+      repo: github://tyriis/home-ops
+      statusChecks: true
+      prComments: true
+      publicUrl: https://konflate-utility.techtales.io
+      # Utility-cluster instance of the per-cluster split (flate >=0.8
+      # collision gate: each konflate renders exactly one tree; the repo root
+      # stays the anchor for root-relative spec.path values). Shares the bot
+      # identity with the main instance, so commentTag and statusCheckName
+      # must stay distinct. Keep tag in sync with the main instance — same
+      # depName, so Renovate lands both oci-repository.yaml in one PR.
+      clusterPath: kubernetes/utility/flux
+      commentTag: utility
+      statusCheckName: Konflate / utility
+      prFilterExpr: pr.labels.exists(l, l.name == "cluster/utility") || !pr.labels.exists(l, l.name.startsWith("cluster/"))
+    secret:
+      existingSecret: konflate-config
+    httpRoute:
+      enabled: true
+      annotations:
+        external-dns/cloudflare: "true"
+        external-dns/unifi: "true"
+        gatus.home-operations.com/endpoint: |
+          group: external
+      parentRefs:
+        - name: envoy
+          namespace: networking
+          sectionName: https
+      hostnames:
+        - konflate-utility.techtales.io
+    monitoring:
+      serviceMonitor:
+        enabled: true

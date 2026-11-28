@@ -24,6 +24,15 @@ spec:
       statusChecks: true
       prComments: true
       publicUrl: https://konflate.techtales.io
+      # Per-cluster instance: flate >=0.8 (konflate >=0.7.0) hard-fails the
+      # partition when one object identity appears under multiple cluster trees
+      # (main/utility/devenv reuse identities by design). Each konflate renders
+      # exactly one tree; the repo root stays the anchor for root-relative
+      # spec.path values. Keep tag in sync across both konflate instances —
+      # same depName, so Renovate lands both oci-repository.yaml in one PR.
+      clusterPath: kubernetes/main/flux
+      commentTag: main
+      prFilterExpr: pr.labels.exists(l, l.name == "cluster/main") || !pr.labels.exists(l, l.name.startsWith("cluster/"))
     secret:
       existingSecret: konflate-config
     httpRoute:
