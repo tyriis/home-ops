@@ -10,3 +10,4 @@ resources:
   - ./namespace.yaml
   - ./flux-operator/flux-sync.yaml
   - ./flux-instance/flux-sync.yaml
+  - ./konflate/flux-sync.yaml
