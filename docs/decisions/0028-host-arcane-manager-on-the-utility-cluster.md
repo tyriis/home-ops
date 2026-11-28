@@ -47,8 +47,8 @@ it removes the manager from the bifrost sunset instead of migrating it.
 Implementation, as landed in PR #12241: an app-template HelmRelease runs in
 `kubernetes/utility/apps/kube-tools/arcane/` behind the Envoy Gateway
 HTTPRoute `arcane.techtales.io`. The manager sets
-`ARCANE_LOCAL_DOCKER_ENABLED=false`, a switch upstream added in v3.2.0,
-because it drives no local Docker. Every managed host is an edge agent that
+`ARCANE_LOCAL_DOCKER_ENABLED=false`, upstream since v3.2.0, because it
+drives no local Docker. Every managed host is an edge agent that
 dials out. `ARCANE_DATABASE_URL` points at a dedicated CNPG cluster
 `arcane-db`. barman-cloud archives WAL continuously, and nightly backups
 land in the shared `cnpg` bucket. OIDC runs through `ARCANE_OIDC_*`, with
@@ -64,10 +64,14 @@ A volsync PVC keeps only the git work dir and uploads.
   detection and revert.
 * Good, because bifrost can retire under ADR-0026 with one stack less to
   re-home.
-* Bad, because "Update All" in the UI no longer upgrades the manager itself.
-  Flux and renovate own the manager image.
+* Neutral, because "Update All" in the UI no longer upgrades the manager
+  itself. Renovate PRs delivered every manager image on bifrost, never that
+  button. A manager upgrading itself through its own UI repeats the
+  circularity ADR-0024 rejected for doco-cd.
 * Bad, because agents run the `websocket` transport instead of gRPC. gRPC
-  would need an h2c upstream on Envoy Gateway.
+  needs an h2c upstream on Envoy Gateway. Restore it with a `Backend`
+  resource that declares `appProtocols: gateway.envoyproxy.io/h2c` for
+  `/api/tunnel/connect`, then move the agents back to gRPC.
 * Neutral, because Arcane's built-in system-backup feature does not work in
   socket-less mode. Nobody used it on bifrost, and the CNPG chain covers
   state recovery.
