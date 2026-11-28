@@ -45,7 +45,8 @@ Postgres instead of a one-way SQLite migration) and the GitOps driver, and
 it removes the manager from the bifrost sunset instead of migrating it.
 
 Implementation, as landed in PR #12241: an app-template HelmRelease runs in
-`kubernetes/utility/apps/kube-tools/arcane/` behind the Envoy Gateway
+`kubernetes/utility/apps/arcane-system/arcane/`, a dedicated `arcane-system`
+namespace matching the repo's product namespaces, behind the Envoy Gateway
 HTTPRoute `arcane.techtales.io`. The manager sets
 `ARCANE_LOCAL_DOCKER_ENABLED=false`, upstream since v3.2.0, because it
 drives no local Docker. Every managed host is an edge agent that

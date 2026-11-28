@@ -5,11 +5,11 @@ kind: Kustomization
 metadata:
   name: arcane-database
 spec:
-  targetNamespace: &namespace kube-tools
+  targetNamespace: &namespace arcane-system
   commonMetadata:
     labels:
       app.kubernetes.io/name: arcane-database
-  path: ./kubernetes/utility/apps/kube-tools/arcane/database
+  path: ./kubernetes/utility/apps/arcane-system/arcane/database
   prune: true
   sourceRef:
     kind: GitRepository
@@ -32,13 +32,13 @@ kind: Kustomization
 metadata:
   name: &app arcane
 spec:
-  targetNamespace: &namespace kube-tools
+  targetNamespace: &namespace arcane-system
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
   components:
     - ../../../../../components/volsync
-  path: ./kubernetes/utility/apps/kube-tools/arcane/app
+  path: ./kubernetes/utility/apps/arcane-system/arcane/app
   prune: true
   sourceRef:
     kind: GitRepository

@@ -11,5 +11,5 @@ spec:
     - gateway.envoyproxy.io/h2c
   endpoints:
     - fqdn:
-        hostname: arcane.kube-tools.svc.cluster.local
+        hostname: arcane.arcane-system.svc.cluster.local
         port: 3552
