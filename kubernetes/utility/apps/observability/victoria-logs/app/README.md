@@ -35,6 +35,11 @@ See ADR 0016 (`docs/decisions/0016-central-log-platform-victorialogs-on-utility.
 - **agentix** — `vlagent` compose stack (`docker/agentix/victoria-logs-collector/`, doco-cd target
   `agentix`): container json-file logs only, with `hostname=agentix`, token `VMAUTH_TOKEN_AGENTIX`
   in the agentix `sops.env` as `VL_TOKEN`.
+- **bifrostix** — `vlagent` compose stack (`docker/bifrostix/victoria-logs-collector/`, doco-cd
+  target `bifrostix`): host syslog `/var/log/messages` (journald-forwarded via rsyslog, see
+  `nixos/modules/docker-lane.nix`) plus container json-file logs from the persistent docker data
+  root, with `hostname=bifrostix`, token `VMAUTH_TOKEN_BIFROSTIX` in the bifrostix `sops.env` as
+  `VL_TOKEN`.
 - NAS, workstations, remote site — pending; each reuses this pattern with its own token.
 
 ## Unit tokens
@@ -44,17 +49,18 @@ Each unit authenticates with its own token. All eight tokens live in OpenBao at
 `vmauth-tokens` by ExternalSecret `vmauth-tokens`; each key is the `VMAUTH_TOKEN_*` env name
 vmauth reads, so the Deployment maps them with a single `envFrom` block:
 
-| Unit     | Secret key              | Role                              |
-| -------- | ----------------------- | --------------------------------- |
-| main     | `VMAUTH_TOKEN_MAIN`     | write (`/insert/.*` only)         |
-| utility  | `VMAUTH_TOKEN_UTILITY`  | write (`/insert/.*` only)         |
-| nas      | `VMAUTH_TOKEN_NAS`      | write (`/insert/.*` only)         |
-| bifrost  | `VMAUTH_TOKEN_BIFROST`  | write (`/insert/.*` only)         |
-| red      | `VMAUTH_TOKEN_RED`      | write (`/insert/.*` only)         |
-| purple   | `VMAUTH_TOKEN_PURPLE`   | write (`/insert/.*` only)         |
-| agentix  | `VMAUTH_TOKEN_AGENTIX`  | write (`/insert/.*` only)         |
-| synology | `VMAUTH_TOKEN_SYNOLOGY` | write (`/insert/.*` only)         |
-| grafana  | `VMAUTH_TOKEN_GRAFANA`  | read (`/select/.*`, `/api/v1/.*`) |
+| Unit      | Secret key               | Role                              |
+| --------- | ------------------------ | --------------------------------- |
+| main      | `VMAUTH_TOKEN_MAIN`      | write (`/insert/.*` only)         |
+| utility   | `VMAUTH_TOKEN_UTILITY`   | write (`/insert/.*` only)         |
+| nas       | `VMAUTH_TOKEN_NAS`       | write (`/insert/.*` only)         |
+| bifrost   | `VMAUTH_TOKEN_BIFROST`   | write (`/insert/.*` only)         |
+| red       | `VMAUTH_TOKEN_RED`       | write (`/insert/.*` only)         |
+| purple    | `VMAUTH_TOKEN_PURPLE`    | write (`/insert/.*` only)         |
+| agentix   | `VMAUTH_TOKEN_AGENTIX`   | write (`/insert/.*` only)         |
+| bifrostix | `VMAUTH_TOKEN_BIFROSTIX` | write (`/insert/.*` only)         |
+| synology  | `VMAUTH_TOKEN_SYNOLOGY`  | write (`/insert/.*` only)         |
+| grafana   | `VMAUTH_TOKEN_GRAFANA`   | read (`/select/.*`, `/api/v1/.*`) |
 
 Retrieve a unit's token (`<KEY>` = secret key from the table):
 
