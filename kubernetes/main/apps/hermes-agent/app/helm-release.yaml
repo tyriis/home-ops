@@ -139,7 +139,7 @@ spec:
           webui:
             image:
               repository: ghcr.io/nesquena/hermes-webui
-              tag: 0.52.759@sha256:93d40baaadb2f7b25cbb3f195ed03815aec98f58a0dbd7ad812f7151609fdfc8
+              tag: 0.52.762@sha256:93360baafbb0b7423872bd5e786760ebbb5fd0d860f8ba7d8546a85b5992a6de
             command: ["/bin/sh", "-c"]
             args:
               - |-
