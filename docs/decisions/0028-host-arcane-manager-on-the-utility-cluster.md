@@ -64,12 +64,13 @@ A volsync PVC keeps only the git work dir and uploads.
   detection and revert.
 * Good, because bifrost can retire under ADR-0026 with one stack less to
   re-home.
-* Bad, because Arcane's built-in system-backup feature does not work in
-  socket-less mode. The CNPG chain replaces it.
 * Bad, because "Update All" in the UI no longer upgrades the manager itself.
   Flux and renovate own the manager image.
 * Bad, because agents run the `websocket` transport instead of gRPC. gRPC
   would need an h2c upstream on Envoy Gateway.
+* Neutral, because Arcane's built-in system-backup feature does not work in
+  socket-less mode. Nobody used it on bifrost, and the CNPG chain covers
+  state recovery.
 * Neutral, because a seventh CNPG cluster adds one more instance to run and
   back up — offset by reusing the existing operator, bucket and alerts.
 
