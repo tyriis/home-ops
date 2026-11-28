@@ -63,6 +63,7 @@ spec:
             - name: RemoveFailedPods
               args:
                 reasons:
+                  - Error
                   - ContainerStatusUnknown
                   - NodeAffinity
                   - NodeShutdown
