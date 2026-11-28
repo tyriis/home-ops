@@ -1,0 +1,37 @@
+---
+# project_directory: . keeps relative paths in the shared compose resolving against this host dir — see docker/README.md
+include:
+  - path: ../../deploy/victoria-logs-collector/compose.yaml
+    project_directory: .
+
+# Host override — the shared compose ships a command with no -fileCollector.glob;
+# bifrostix ships host syslog (rsyslog, journald-forwarded — nixos/modules/docker-lane.nix)
+# plus container json-file logs from the persistent docker data root.
+services:
+  vlagent:
+    hostname: bifrostix
+    # bridge-net container: the internal split-DNS zone is only answered by the
+    # LAN resolver, same rule as the shared vmagent template's dns pair.
+    dns:
+      - 192.168.1.1
+      - 1.1.1.2
+    env_file:
+      - ${SOPS_ENV_FILE:-sops.env}
+    command:
+      - -envflag.enable=true
+      - -httpListenAddr=:9500
+      - -remoteWrite.url=https://logs.techtales.io/insert/jsonline?_stream_fields=hostname%2Capp&_msg_field=log
+      - -remoteWrite.format=jsonline
+      - "-remoteWrite.headers=Authorization: Bearer %{VL_TOKEN}"
+      - -remoteWrite.tmpDataPath=/var/lib/vlagent/pending
+      - -remoteWrite.maxDiskUsagePerURL=1GB
+      - -fileCollector.checkpointsPath=/var/lib/vlagent/file-checkpoints.json
+      - -fileCollector.streamFields=hostname,app,attrs.com.docker.compose.service
+      - -fileCollector.glob=/var/log/messages*
+      - '-fileCollector.extraFields={"app":"syslog"}'
+      - -fileCollector.glob=/host/containers/*/*-json.log
+      - '-fileCollector.extraFields={"app":"containers"}'
+    volumes:
+      - /var/log:/var/log:ro
+      - /persistent/docker/containers:/host/containers:ro
+      - data:/var/lib/vlagent

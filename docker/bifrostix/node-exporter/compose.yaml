@@ -1,0 +1,12 @@
+---
+# project_directory: . keeps relative paths in the shared compose resolving against this host dir — see docker/README.md
+include:
+  - path: ../../deploy/node-exporter/compose.yaml
+    project_directory: .
+
+services:
+  smartctl-exporter:
+    devices:
+      # sole disk: WDC WDS256G1X0C (SN720 NVMe). NVMe admin passthrough needs the
+      # SYS_ADMIN cap the shared template already carries.
+      - "/dev/nvme0n1:/dev/nvme0n1:r"

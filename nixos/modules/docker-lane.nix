@@ -86,6 +86,27 @@
     };
   };
 
+  # Central log pipeline (#11792 acceptance 4): journald -> rsyslog ->
+  # /var/log/messages, tailed by the vlagent stack
+  # (docker/bifrostix/victoria-logs-collector). logrotate bounds growth: the
+  # file lives on the wiped root and would otherwise grow unbounded between
+  # reboots; vlagent's messages* glob covers the rotated siblings.
+  services.rsyslogd.enable = true;
+  services.journald.settings.Journal.ForwardToSyslog = true;
+  services.logrotate = {
+    enable = true;
+    # 26.11 freeform shape: files is the rotate-list, other attrs render as
+    # directives (bool -> keyword, int/string -> "name value").
+    settings.messages = {
+      files = [ "/var/log/messages" ];
+      size = "50M";
+      rotate = 4;
+      missingok = true;
+      notifempty = true;
+      copytruncate = true;
+    };
+  };
+
   # Operators
   users.users.root.openssh.authorizedKeys.keys = [
     # jarvis TPM key (SHA256:ma2kHnRhbSUzCmso3XxWJ4qeb3qWb/onH4HQDc50rXc)
