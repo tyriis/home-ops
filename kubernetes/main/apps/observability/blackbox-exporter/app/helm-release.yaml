@@ -67,10 +67,6 @@ spec:
             summary: |-
               The host {{ $labels.instance }} is currently unreachable
 
-    securityContext:
-      capabilities:
-        add: ["NET_RAW"]
-
     serviceMonitor:
       enabled: true
       defaults:
