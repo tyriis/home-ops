@@ -169,14 +169,17 @@ in
         pkgs.openssh pkgs.utillinux pkgs.jq pkgs.curl pkgs.kmod pkgs.nftables pkgs.getent ];
       serviceConfig = {
         Type = "oneshot";
+        StateDirectory = "harden-verify";
         ProtectSystem = "strict";
         ProtectHome = true;
         PrivateTmp = true;
         NoNewPrivileges = true;
       };
       script = ''
-        OUT=$(mktemp /run/harden-verify.XXXXXX.prom)
-        trap 'rm -f "$OUT"' EXIT
+        # StateDirectory survives ProtectSystem=strict; /run was the mktemp
+        # casualty at activation (switch-to-configuration exit 4, gen60).
+        OUT=/var/lib/harden-verify/harden.prom
+        : > "$OUT"
         probe() {
           name="$1"; shift
           rc=0
