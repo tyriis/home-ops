@@ -5,6 +5,8 @@
 # (sshd/nftables/sysctl) lives in ./hardening.nix (phase A, 2026-11-15).
 { pkgs, ... }:
 {
+  imports = [ ./verify.nix ];
+
   # Boot
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
