@@ -57,7 +57,7 @@ def main() -> int:
         checked += 1
         try:
             documents = parse_documents(path)
-        except (ValueError, OSError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
+        except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
             print(f"fail {path} (doco-cd): {exc}")
             failed += 1
             continue
