@@ -11,7 +11,7 @@ spec:
       chart: intel-device-plugins-operator
       # Keep in lockstep with the gpu release's 0.37.1 pin (0.37.2 GPU plugin
       # enumerates zero i915 devices — see gpu/helm-release.yaml comment).
-      version: 0.37.1
+      version: 0.37.2
       sourceRef:
         kind: HelmRepository
         name: intel-device-plugins
