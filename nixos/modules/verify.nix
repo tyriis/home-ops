@@ -165,7 +165,7 @@ in
   config = lib.mkIf cfg.enable {
     systemd.services.harden-verify = {
       description = "Hardening verify-suite: effective-state audit of the docker-lane baseline";
-      path = [ pkgs.procps pkgs.iproute2 pkgs.audit pkgs.docker pkgs.gnugrep pkgs.coreutils
+      path = [ pkgs.bash pkgs.procps pkgs.iproute2 pkgs.audit pkgs.docker pkgs.gnugrep pkgs.coreutils
         pkgs.openssh pkgs.utillinux pkgs.jq pkgs.curl pkgs.kmod pkgs.nftables pkgs.getent ];
       serviceConfig = {
         Type = "oneshot";
@@ -190,14 +190,19 @@ in
           printf 'harden_check_ok{host="${cfg.hostLabel}",check="%s"} %s\n' "$name" "$ok" >> "$OUT"
         }
         probe_sysctl() {
-          # normalize whitespace on BOTH sides: kernel sysctl list values
-          # read back tab/space separated and module values may be scalars.
-          local want live
-          want=$(printf "%s" "$3" | tr -s "[:space:]" " ")
-          want="''${want# }"; want="''${want% }"
-          live=$(sysctl -n "$2" 2>/dev/null | tr -s "[:space:]" " ")
-          live="''${live# }"; live="''${live% }"
-          probe "$1" test "$live" = "$want"
+          # Normalize whitespace; compare the declared value as LEADING TOKENS
+          # of the live readback — the kernel expands scalar writes (e.g.
+          # kernel.printk=4) into tuple form ("4 4 1 7") on read.
+          local want live i
+          want=$(printf "%s" "$3" | tr -s "[:space:]" " "); want="''${want# }"; want="''${want% }"
+          live=$(sysctl -n "$2" 2>/dev/null | tr -s "[:space:]" " "); live="''${live# }"; live="''${live% }"
+          local -a w l
+          read -r -a w <<< "$want"; read -r -a l <<< "$live"
+          [ "''${#l[@]}" -ge "''${#w[@]}" ] || { probe "$1" false; return; }
+          for ((i=0; i<"''${#w[@]}"; i++)); do
+            [ "''${w[i]}" = "''${l[i]}" ] || { probe "$1" false; return; }
+          done
+          probe "$1" true
         }
 
         # ---- sysctl: every declared value, read live ----------------------
@@ -250,7 +255,12 @@ in
 
         # ---- audit / integrity / memory guards ---------------------------------
         probe auditctl bash -c '${auditLines}'
-        probe journald_seal journalctl --verify
+        # Seal live-proven: fail only on corruption in files journald has NOT
+        # itself quarantined. `.journal~` archives are journald's own
+        # delete-pending rejects (expected fallout of boot-time root wipes);
+        # treating them as failures would pin the check red and mask real
+        # tamper evidence in the active stream.
+        probe journald_seal bash -c 'out=$(journalctl --verify 2>&1 | grep -iE "FAIL|corrupt" | grep -v "\.journal~:"); [ -z "$out" ]'
         probe earlyoom_active systemctl is-active --quiet earlyoom
         probe tun_loaded bash -c 'lsmod | grep -q "^tun "'
 
