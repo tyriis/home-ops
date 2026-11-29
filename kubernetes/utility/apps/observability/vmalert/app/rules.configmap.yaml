@@ -104,6 +104,30 @@ data:
             annotations:
               summary: '{{ $labels.job }} on {{ $labels.host }} answers no scrape.'
               description: 'vmagent on {{ $labels.host }} has failed every scrape of {{ $labels.job }} at {{ $labels.instance }} for 10 minutes. A 403 on minio means the token no longer authorises admin:Prometheus; any other failure is the exporter itself.'
+          # verify-suite gauges (nixos/modules/verify.nix): red means the RUNNING host
+          # diverged from its own declaration — sshd -T disagrees with the module, an
+          # unexpected table/listener appeared, a sysctl drifted. Check name is in the
+          # series the annotation queries; 20m for = two missed intervals (10min timer
+          # + jitter) so a single transient probe hiccup never pages.
+          - alert: HostHardenCheckFailing
+            expr: 'min by (host) (harden_check_ok{host!=""}) == 0'
+            for: 20m
+            labels:
+              severity: warning
+            annotations:
+              summary: 'Hardening drift on {{ $labels.host }}.'
+              description: 'The verify-suite on {{ $labels.host }} reports at least one failing check. Find it: query harden_check_ok{host="{{ $labels.host }}"} == 0 — the check label names the diverging assertion.'
+          # The suite cannot report its own death, so the last-success stamp carries
+          # the liveness: stale >30m means the timer stopped, the host fell, or the
+          # vmagent write path broke — indistinguishable by absence, same page.
+          - alert: HostHardenSuiteStale
+            expr: 'time() - max by (host) (harden_last_run_unix{host!=""}) > 1800'
+            for: 15m
+            labels:
+              severity: warning
+            annotations:
+              summary: 'Verify-suite on {{ $labels.host }} stopped reporting.'
+              description: 'No successful verify-suite push from {{ $labels.host }} in over 30 minutes: timer dead, host dead, or the vmagent import/write path broken.'
           # The floor case: no host writes at all, so up==0 cannot fire for anything.
           # An always-on host allowlist: workstations are off by policy when idle, so they
           # must not satisfy the floor; adding an always-on host means adding it here.
