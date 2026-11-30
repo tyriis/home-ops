@@ -29,7 +29,9 @@ spec:
     # https://github.com/bjw-s-labs/helm-charts/blob/main/charts/library/common/values.yaml
     controllers:
       main:
-        strategy: RollingUpdate
+        # the actor runtime registers exactly one host, so the old pod must die
+        # before the new one starts. Rolling update deadlocks the readiness gate.
+        strategy: Recreate
         containers:
           app:
             image:
