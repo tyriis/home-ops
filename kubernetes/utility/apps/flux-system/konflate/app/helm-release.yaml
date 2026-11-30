@@ -30,7 +30,7 @@ spec:
       # identity with the main instance, so commentTag and statusCheckName
       # must stay distinct. Keep tag in sync with the main instance — same
       # depName, so Renovate lands both oci-repository.yaml in one PR.
-      clusterPath: kubernetes/utility/flux
+      clusterPath: kubernetes/utility
       commentTag: utility
       statusCheckName: Konflate / utility
       prFilterExpr: pr.labels.exists(l, l.name == "cluster/utility") || !pr.labels.exists(l, l.name.startsWith("cluster/"))
