@@ -10,12 +10,12 @@ spec:
     kind: OCIRepository
     name: grafana-operator
   install:
-    crds: CreateReplace
+    crds: Skip
     remediation:
       retries: -1
   upgrade:
     cleanupOnFail: true
-    crds: CreateReplace
+    crds: Skip
     remediation:
       retries: 3
   uninstall:
