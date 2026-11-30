@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/backend_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: arcane-tunnel
+spec:
+  # gRPC and websocket share /api/tunnel/connect; only application/grpc may
+  # take this h2c Backend (issue #11139).
+  appProtocols:
+    - gateway.envoyproxy.io/h2c
+  endpoints:
+    - fqdn:
+        hostname: arcane.arcane-system.svc.cluster.local
+        port: 3552
