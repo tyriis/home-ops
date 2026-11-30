@@ -20,6 +20,7 @@ spec:
     remediation:
       retries: -1
   upgrade:
+    timeout: 10m
     cleanupOnFail: true
     remediation:
       retries: 3
