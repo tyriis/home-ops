@@ -37,6 +37,7 @@ jobs:
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+          restore-keys: pre-commit-
 
       # https://github.com/marketplace/actions/mise-action
       - name: install mise tools
