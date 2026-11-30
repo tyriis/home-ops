@@ -45,6 +45,8 @@ spec:
               ARCANE_OIDC_SCOPES: openid email profile groups
               ARCANE_OIDC_GROUPS_CLAIM: groups
               ARCANE_OIDC_PROVIDER_NAME: Pocket ID
+              # Pocket ID grants privileged-users members the global admin role.
+              ARCANE_OIDC_ROLE_MAPPINGS: '[{"claimValue":"privileged-users","roleId":"role_admin"}]'
               ARCANE_ENVIRONMENT: production
               # the image starts as root to chown /app/data, then drops to PUID/PGID
               PUID: "65532"
