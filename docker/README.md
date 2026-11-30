@@ -12,7 +12,6 @@ Backstage as a **System** per host (`bifrost`, `nas`, `synology-nas`), with the 
 | `agentix`   | agent host (hindsight, arcane edge agent) | `.doco-cd.agentix.yaml`   |
 | `bifrost`   | LLM gateway (`new-api`), sparkDash        | `.doco-cd.bifrost.yaml`   |
 | `bifrostix` | NixOS docker-lane pilot, impermanence     | `.doco-cd.bifrostix.yaml` |
-| `coal`      | laptop, rarely online                     | `.doco-cd.coal.yaml`      |
 | `jarvis`    | LAN-only host (OpenChamber, Hermes)       | `.doco-cd.jarvis.yaml`    |
 | `purple`    | GPU workstation                           | `.doco-cd.purple.yaml`    |
 | `red`       | GPU workstation                           | `.doco-cd.red.yaml`       |
@@ -140,7 +139,7 @@ Two blind spots are known and deliberate:
 
 - **A dead vmagent is silent.** `HostScrapeFailing` needs an `up` series at 0, and a dead vmagent writes no
   series at all; the fleet-level `absent()` rule is satisfied by the other always-on hosts.
-- **Workstations are off by policy.** `red`, `purple`, `hades`, `coal` and `carbon` are excluded from the
+- **Workstations are off by policy.** `red`, `purple`, `hades` and `carbon` are excluded from the
   host-down rules, so their failures do not page.
 
 ## Editing files here
@@ -155,7 +154,5 @@ The repository's comment policy says comments are anchors, not documentation. In
 ## Known exceptions
 
 - **sparkDash on bifrost runs outside this repository** — no compose file, no digest pin, no update path.
-- **`coal` has no host directory.** It deploys `docker/deploy/node-exporter` directly, which is why its
-  smartctl exporter has no device whitelist.
 - **Synology's smartctl exporter was disabled** (`ENABLE_SMARTCTL_EXPORTER=0`) until 2026-11, so its disk
   health was absent from the central store before then.
