@@ -122,7 +122,7 @@ This includes `kustomization.yaml`, `namespace.yaml`, and the release manifest (
 ### QUALITY_VERIFICATION
 
 - Tooling versions are strictly managed using `mise` (`.mise.toml`).
-- This repository uses `pre-commit` and MegaLinter. Ensure changes are properly formatted and pass linting before committing.
+- This repository uses `pre-commit`. Ensure changes are properly formatted and pass linting before committing.
 
 ### REGRESSION INVESTIGATION
 
