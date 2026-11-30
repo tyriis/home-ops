@@ -85,7 +85,7 @@ jobs:
       - name: run flate
         id: diff
         run: |
-          DIFF="$(flate diff all --path kubernetes/${{ matrix.cluster }}/flux -o github)"
+          DIFF="$(flate diff all --path kubernetes/${{ matrix.cluster }} -o github)"
           # One step output becomes one process argument; Linux caps it at 128 KiB (MAX_ARG_STRLEN).
           MAX_LINES=400
           TOTAL_LINES="$(printf '%s' "$DIFF" | wc -l)"
