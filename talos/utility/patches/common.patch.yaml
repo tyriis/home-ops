@@ -107,11 +107,12 @@ apiVersion: v1alpha1
 kind: KubePrismConfig
 port: 7445
 ---
-# replaces deprecated .cluster.coreDNS.disabled — presence of this doc
-# deploys CoreDNS; delete to disable (Cilium DNS + external DNS)
+# replaces deprecated .cluster.coreDNS.disabled — explicit disable
+# (mirrors the KubeProxyConfig pattern): enabled:false keeps the doc
+# visible in `get machineconfig` and self-documents the intent.
 apiVersion: v1alpha1
 kind: KubeCoreDNSConfig
-$patch: delete
+enabled: false
 ---
 # KubeCoreDNSConfig / KubeExternalManifestConfig / KubeFlannelCNIConfig below are
 # cluster-scoped and worker-tolerated (no-ops on a worker) — they stay here.

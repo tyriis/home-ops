@@ -128,10 +128,12 @@ allowedRoles:
 allowedKubernetesNamespaces:
   - system-upgrade
 ---
-# presence of this doc deploys CoreDNS; delete it to disable (external DNS)
+# explicit disable (mirrors KubeProxyConfig below): machined only deploys
+# CoreDNS when this doc reports Enabled()=true; enabled:false is the
+# self-documenting form that survives `get machineconfig` inspection.
 apiVersion: v1alpha1
 kind: KubeCoreDNSConfig
-$patch: delete
+enabled: false
 ---
 apiVersion: v1alpha1
 kind: KubeProxyConfig
