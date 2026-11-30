@@ -21,6 +21,10 @@ spec:
       retries: -1
   upgrade:
     timeout: 10m
+    # three-way merge cannot drop the apiserver-default rollingUpdate block that
+    # the old RollingUpdate release owns, which blocks the Recreate switch.
+    # Server-side apply removes fields the chart no longer declares.
+    serverSideApply: enabled
     cleanupOnFail: true
     remediation:
       retries: 3
