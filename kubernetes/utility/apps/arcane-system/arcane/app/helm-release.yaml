@@ -21,10 +21,6 @@ spec:
       retries: -1
   upgrade:
     timeout: 10m
-    # three-way merge cannot drop the apiserver-default rollingUpdate block that
-    # the old RollingUpdate release owns, which blocks the Recreate switch.
-    # Server-side apply removes fields the chart no longer declares.
-    serverSideApply: enabled
     cleanupOnFail: true
     remediation:
       retries: 3
@@ -34,9 +30,13 @@ spec:
     # https://github.com/bjw-s-labs/helm-charts/blob/main/charts/library/common/values.yaml
     controllers:
       main:
-        # the actor runtime registers exactly one host, so the old pod must die
-        # before the new one starts. Rolling update deadlocks the readiness gate.
-        strategy: Recreate
+        # The actor runtime registers exactly one host, so the old pod must die
+        # before the replacement starts. maxSurge 0 with maxUnavailable 1 gives
+        # recreate semantics while the chart keeps owning the rollingUpdate block.
+        strategy: RollingUpdate
+        rollingUpdate:
+          maxSurge: 0
+          maxUnavailable: 1
         containers:
           app:
             image:
