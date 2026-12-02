@@ -12,8 +12,8 @@ working_dir: docker/bifrost/traefik
 env_files:
   - .env
 ---
-name: arcane
-working_dir: docker/bifrost/arcane
+name: arcane-agent
+working_dir: docker/bifrost/arcane-agent
 env_files:
   - .env
 ---
