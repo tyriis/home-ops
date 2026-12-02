@@ -13,7 +13,7 @@ spec:
       # versioned deviceinfo API and enumerates zero devices on this host's
       # i915 — capacity fell 1→0 cluster-wide at 2026-11-27 00:46Z (jellyfin
       # unschedulable). Re-bump only after upstream fixes device enumeration.
-      version: 0.37.1
+      version: 0.37.3
       sourceRef:
         kind: HelmRepository
         name: intel-device-plugins

@@ -1,0 +1,43 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/httproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: arcane
+  annotations:
+    external-dns/unifi: "true"
+spec:
+  parentRefs:
+    - name: envoy
+      namespace: networking
+      sectionName: https
+  hostnames:
+    - arcane.techtales.io
+  rules:
+    # Longest-match wins within this route, so the gRPC tunnel rule above the
+    # websocket fallback and the catch-all is the split that keeps both
+    # transports alive on one path (issue #11139, PR #11771).
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/tunnel/connect
+          method: POST
+          headers:
+            - type: RegularExpression
+              name: content-type
+              value: ^application/grpc.*
+      backendRefs:
+        - group: gateway.envoyproxy.io
+          kind: Backend
+          name: arcane-tunnel
+          port: 3552
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/tunnel/connect
+      backendRefs:
+        - name: arcane
+          port: 3552
+    - backendRefs:
+        - name: arcane
+          port: 3552

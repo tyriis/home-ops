@@ -24,6 +24,9 @@ spec:
   values:
     config:
       envoyGateway:
+        backend:
+          # Enables Backend resources. The arcane h2c tunnel Backend needs them.
+          enabled: true
         extensionApis:
           enableEnvoyPatchPolicy: true
         provider:

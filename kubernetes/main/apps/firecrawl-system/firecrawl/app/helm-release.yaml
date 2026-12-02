@@ -32,7 +32,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/firecrawl
-              tag: 2.11.880@sha256:cb8c47bbeb759ebd16edd7f76425dadece8df79d104bd545e52c1b3382d2257d
+              tag: 2.11.890@sha256:e5fb1f12d40f133c1fa284fe38eff31f055e116773ad2dee1a6c042fa2793ca1
             command: ["node", "--max-old-space-size=6144", "dist/src/index.js"]
             env:
               FLY_PROCESS_GROUP: app
@@ -97,7 +97,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/firecrawl
-              tag: 2.11.880@sha256:cb8c47bbeb759ebd16edd7f76425dadece8df79d104bd545e52c1b3382d2257d
+              tag: 2.11.890@sha256:e5fb1f12d40f133c1fa284fe38eff31f055e116773ad2dee1a6c042fa2793ca1
             command:
               [
                 "node",
@@ -155,7 +155,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/firecrawl
-              tag: 2.11.880@sha256:cb8c47bbeb759ebd16edd7f76425dadece8df79d104bd545e52c1b3382d2257d
+              tag: 2.11.890@sha256:e5fb1f12d40f133c1fa284fe38eff31f055e116773ad2dee1a6c042fa2793ca1
             command:
               [
                 "node",
@@ -256,7 +256,7 @@ spec:
           init-permissions:
             image:
               repository: ghcr.io/firecrawl/nuq-postgres
-              tag: latest@sha256:5a0be88215431b8dd57ae5d701ee191521cd1ac8e882a65558ae95c4587c57cb
+              tag: latest@sha256:e7d6ae56138f48a4e115da2825c4105737c56fc3e122d21f0498985b5b2d8868
             securityContext:
               runAsUser: 0
             command:
@@ -268,7 +268,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/nuq-postgres
-              tag: latest@sha256:5a0be88215431b8dd57ae5d701ee191521cd1ac8e882a65558ae95c4587c57cb
+              tag: latest@sha256:e7d6ae56138f48a4e115da2825c4105737c56fc3e122d21f0498985b5b2d8868
             env:
               POSTGRES_USER: postgres
               POSTGRES_PASSWORD: password

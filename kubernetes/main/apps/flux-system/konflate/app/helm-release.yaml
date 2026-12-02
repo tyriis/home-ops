@@ -30,7 +30,7 @@ spec:
       # exactly one tree; the repo root stays the anchor for root-relative
       # spec.path values. Keep tag in sync across both konflate instances —
       # same depName, so Renovate lands both oci-repository.yaml in one PR.
-      clusterPath: kubernetes/main/flux
+      clusterPath: kubernetes/main
       commentTag: main
       statusCheckName: Konflate / main
       prFilterExpr: pr.labels.exists(l, l.name == "cluster/main") || !pr.labels.exists(l, l.name.startsWith("cluster/"))

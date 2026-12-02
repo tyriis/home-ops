@@ -75,7 +75,7 @@ spec:
           init-agent-src:
             image:
               repository: docker.io/nousresearch/hermes-agent
-              tag: v0.23.5@sha256:bc79a80fc9cb97521f4380c5d5b2ad88e2469e50fc1d5027339bbb42cc206854
+              tag: v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
             command:
               - sh
               - -c
@@ -98,7 +98,7 @@ spec:
             args: ["gateway", "run", "--no-supervise"]
             image: &image
               repository: docker.io/nousresearch/hermes-agent
-              tag: v0.23.5@sha256:bc79a80fc9cb97521f4380c5d5b2ad88e2469e50fc1d5027339bbb42cc206854
+              tag: v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
             ports:
               - name: api
                 containerPort: 8642
@@ -139,7 +139,7 @@ spec:
           webui:
             image:
               repository: ghcr.io/nesquena/hermes-webui
-              tag: 0.52.763@sha256:37fae984f80f5c6aa04349c1a16df0cf14930dca9781763a6e13c598cf40b5b6
+              tag: 0.52.766@sha256:7970e3e090a0ad906acff9ae39b103f1f215e9a5c85683f2487dfc62737676da
             command: ["/bin/sh", "-c"]
             args:
               - |-

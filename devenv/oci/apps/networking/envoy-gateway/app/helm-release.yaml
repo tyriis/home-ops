@@ -20,6 +20,11 @@ spec:
     keepHistory: false
   # https://artifacthub.io/packages/helm/envoy-gateway/gateway-helm?modal=values
   values:
+    config:
+      envoyGateway:
+        # Backend resources (h2c upstreams) require the controller feature flag.
+        backend:
+          enabled: true
     deployment:
       pod:
         nodeSelector:
