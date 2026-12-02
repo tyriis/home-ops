@@ -37,7 +37,7 @@ spec:
           app:
             image:
               repository: docker.io/library/influxdb
-              tag: 3.12.3-enterprise@sha256:4e25929e86dacdba26cf4654c9987a9b4379f4a9e740b0f2563edb3bac9e8fe1
+              tag: 3.12.3-enterprise@sha256:b9cd87f594f259d0c06b0cc019285d5fa87e2833d9ed93fe7abc8e4fb45b03d2
             args:
               - serve
               - --node-id=influxdb3-node0
