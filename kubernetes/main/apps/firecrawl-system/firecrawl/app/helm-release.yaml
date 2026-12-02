@@ -256,7 +256,7 @@ spec:
           init-permissions:
             image:
               repository: ghcr.io/firecrawl/nuq-postgres
-              tag: latest@sha256:5a0be88215431b8dd57ae5d701ee191521cd1ac8e882a65558ae95c4587c57cb
+              tag: latest@sha256:e7d6ae56138f48a4e115da2825c4105737c56fc3e122d21f0498985b5b2d8868
             securityContext:
               runAsUser: 0
             command:
@@ -268,7 +268,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/nuq-postgres
-              tag: latest@sha256:5a0be88215431b8dd57ae5d701ee191521cd1ac8e882a65558ae95c4587c57cb
+              tag: latest@sha256:e7d6ae56138f48a4e115da2825c4105737c56fc3e122d21f0498985b5b2d8868
             env:
               POSTGRES_USER: postgres
               POSTGRES_PASSWORD: password
