@@ -6,7 +6,7 @@
 # https://mise-versions.jdx.dev/tools/vcluster
 "aqua:loft-sh/vcluster" = "0.38.0"
 # https://mise-versions.jdx.dev/tools/age
-"aqua:FiloSottile/age" = "1.3.2"
+"aqua:FiloSottile/age" = "1.4.0"
 # https://mise-versions.jdx.dev/tools/betterleaks
 "aqua:betterleaks/betterleaks" = "1.10.1"
 # https://mise-versions.jdx.dev/tools/direnv
@@ -32,9 +32,9 @@
 # https://mise-versions.jdx.dev/tools/talosctl
 "aqua:siderolabs/talos" = "1.14.7"
 # https://mise-versions.jdx.dev/tools/task
-"aqua:go-task/task" = "3.54.0"
+"aqua:go-task/task" = "3.55.0"
 # https://mise-versions.jdx.dev/tools/trivy
-"aqua:aquasecurity/trivy" = "0.76.2"
+"aqua:aquasecurity/trivy" = "0.77.0"
 # https://mise-versions.jdx.dev/tools/mc
 "aqua:minio/mc" = "RELEASE.2025-08-13T08-35-41Z"
 # https://mise-versions.jdx.dev/tools/openbao
