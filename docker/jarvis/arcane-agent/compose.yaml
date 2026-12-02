@@ -14,10 +14,14 @@ volumes:
 
 services:
   # https://getarcane.app — Arcane Agent: pairs this Docker host to the utility-cluster Manager.
-  # Outbound-only tunnel (gRPC with websocket fallback) over Traefik's h2c route for
-  # /api/tunnel/connect; no published port.
+  # Outbound-only tunnel (gRPC with websocket fallback) over the utility Envoy Gateway's h2c
+  # Backend for /api/tunnel/connect; no published port.
   arcane-agent:
     container_name: ${CONTAINER_NAME:-arcane-agent}
+    # FIXME: remove once the stale UniFi record arcane.techtales.io -> bifrost (192.168.100.10)
+    # is deleted; the public Cloudflare answer already reaches the utility manager.
+    extra_hosts:
+      - "arcane.techtales.io:192.168.100.40"
     # json-file with label passthrough — embeds compose/doco/OCI labels as `attrs`
     # in the log file so victoria-logs-collector can ship them (synology pattern).
     # Requires rotation management since the default driver would be unbounded.
