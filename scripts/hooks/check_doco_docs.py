@@ -15,8 +15,8 @@ import subprocess
 import sys
 
 
-def parse_documents(path: str) -> list[dict]:
-    """Return the YAML documents of path as dicts.
+def parse_documents(path: str) -> list:
+    """Return the YAML documents of path, one entry per document.
 
     yq ea -o=json '[.]' folds the multi-doc stream into one JSON array.
     """
@@ -25,12 +25,15 @@ def parse_documents(path: str) -> list[dict]:
     )
     if result.returncode != 0:
         raise ValueError(f"yq failed: {(result.stderr or result.stdout).strip()}")
-    documents = json.loads(result.stdout or "[]")
-    return [doc for doc in documents if isinstance(doc, dict)]
+    return json.loads(result.stdout or "[]")
 
 
-def check_document(doc: dict) -> list[str]:
+def check_document(doc: object) -> list[str]:
     """Return the errors for one stack document."""
+    if doc is None:
+        return []
+    if not isinstance(doc, dict):
+        return [f"document is not a mapping: {doc!r}"]
     name = doc.get("name", "<unnamed>")
     working_dir = doc.get("working_dir")
     if not isinstance(working_dir, str) or not working_dir:
