@@ -1,0 +1,5 @@
+---
+# project_directory: . keeps relative paths in the shared compose resolving against this host dir — see docker/README.md
+include:
+  - path: ../../deploy/arcane-agent/compose.yaml
+    project_directory: .
