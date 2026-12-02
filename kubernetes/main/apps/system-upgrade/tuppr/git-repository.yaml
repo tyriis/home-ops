@@ -8,7 +8,7 @@ spec:
   interval: 12h
   url: https://github.com/home-operations/tuppr.git
   ref:
-    tag: 0.5.15
+    tag: 0.5.16
   ignore: |
     # exclude all
     /*
