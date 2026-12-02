@@ -1,4 +1,12 @@
 ---
+# Traefik first: it creates the shared `apps` network and the TLS entry points before
+# any labelled service attaches. The A2A route is a file-provider entry inside
+# this stack (docker/agentix/traefik/dynamic/), not a separate stack.
+name: traefik
+working_dir: docker/agentix/traefik
+env_files:
+  - .env
+---
 name: node-exporter
 working_dir: docker/agentix/node-exporter
 ---
