@@ -71,6 +71,17 @@
       versioning: "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-nvml$",
     },
     {
+      description: "linuxserver openssh-server: <ver>_p<p>-r<r>-ls<n> tags need regex versioning",
+      // The `docker` versioning parses 10.3_p1-r0-ls233 as numeric 10.3 + prerelease `_p1` + opaque
+      // suffix `r0-ls233`: every release on the line has identical major/minor/patch, so no updateType
+      // is ever derived and updates are dropped silently (verified: repro returns updates: []).
+      // This mapping puts r in `patch` and the -ls revision in `build`; both produce `patch` updates,
+      // including pure linuxserver rebuilds (ls233 -> ls234 with r unchanged).
+      matchDatasources: ["docker"],
+      matchPackageNames: ["lscr.io/linuxserver/openssh-server"],
+      versioning: "regex:^(?<major>\\d+)\\.(?<minor>\\d+)_p\\d+-r(?<patch>\\d+)-ls(?<build>\\d+)$",
+    },
+    {
       description: "litestream: pocket-id sidecar image and the mise tool are the same upstream release",
       matchDepNames: ["litestream/litestream", "aqua:benbjohnson/litestream"],
       groupName: "litestream",
