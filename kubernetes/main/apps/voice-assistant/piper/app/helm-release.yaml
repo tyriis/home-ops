@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: rhasspy/wyoming-piper
-              tag: 2.5.4@sha256:333622ab9e4bcd00c80a37219b90a1a9d6aa3fd1ad34e0a6e3bddd36ee999efd
+              tag: 2.5.5@sha256:9b15f47149d15cca372ab198bd7968b48489fde40e5908c906236f748f969839
             args:
               - --voice
               - en_US-lessac-medium
