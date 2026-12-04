@@ -117,28 +117,98 @@ data:
             annotations:
               summary: 'Hardening drift on {{ $labels.host }}.'
               description: 'The verify-suite on {{ $labels.host }} reports at least one failing check. Find it: query harden_check_ok{host="{{ $labels.host }}"} == 0 — the check label names the diverging assertion.'
-          # The suite cannot report its own death, so the last-success stamp carries
-          # the liveness: stale >30m means the timer stopped, the host fell, or the
-          # vmagent write path broke — indistinguishable by absence, same page.
+          # The suite cannot report its own death, and absence is invisible to
+          # time()-difference math: VM's 5m instant lookback evicts the 10m-cadence
+          # series from query results before 'time() - last_run' could exceed 1800,
+          # so the old expression could never fire — neither for a dead timer nor a
+          # dead host. absent() is the honest form: true while NO fresh sample
+          # exists; 'for: 30m' rides out the normal 5m gaps between pushes.
+          # One rule per suite-running host (absent() takes a single selector).
           - alert: HostHardenSuiteStale
-            expr: 'time() - max by (host) (harden_last_run_unix{host!=""}) > 1800'
-            for: 15m
+            expr: 'absent(harden_last_run_unix{host="bifrostix"})'
+            for: 30m
             labels:
               severity: warning
+              host: bifrostix
             annotations:
               summary: 'Verify-suite on {{ $labels.host }} stopped reporting.'
-              description: 'No successful verify-suite push from {{ $labels.host }} in over 30 minutes: timer dead, host dead, or the vmagent import/write path broken.'
+              description: 'No fresh harden_last_run_unix sample from {{ $labels.host }} in over 30 minutes: timer dead, host dead, or the vmagent import/write path broken.'
+          # Per-host silence floor: the gap that hid bifrostix for 4.5 days
+          # (Nov 30 17:42 -> Dec 4 19:35 UTC). Every other host alert here is
+          # existence-based — up==0 needs a series, the suite gauges are the
+          # host's own push — so a fully dead host answers nothing and pages
+          # nothing, and HostScrapeFleetGone below only fires when the WHOLE
+          # allowlist is dark. vmagent's self-scrape is the host heartbeat:
+          # fresh up{job="vmagent",host=X} exists iff X's shipper runs. Its
+          # absence means host down, vmagent down, or that host's write path
+          # broken — all pages for an always-on box. Adding/removing an
+          # always-on host means adding/removing the twin rule here AND in
+          # HostScrapeFleetGone.
+          - alert: HostTelemetrySilentAgentix
+            expr: 'absent(up{job="vmagent", host="agentix"})'
+            for: 15m
+            labels:
+              severity: critical
+              host: agentix
+            annotations:
+              summary: '{{ $labels.host }} has written no telemetry for 15 minutes.'
+              description: 'VictoriaMetrics holds no fresh up{job="vmagent",host="{{ $labels.host }}"} self-scrape: host down, vmagent down, or its remote-write path broken. Check UniFi (is_online) to split host-down from shipper-down.'
+          - alert: HostTelemetrySilentBifrost
+            expr: 'absent(up{job="vmagent", host="bifrost"})'
+            for: 15m
+            labels:
+              severity: critical
+              host: bifrost
+            annotations:
+              summary: '{{ $labels.host }} has written no telemetry for 15 minutes.'
+              description: 'VictoriaMetrics holds no fresh up{job="vmagent",host="{{ $labels.host }}"} self-scrape: host down, vmagent down, or its remote-write path broken. Check UniFi (is_online) to split host-down from shipper-down.'
+          - alert: HostTelemetrySilentBifrostix
+            expr: 'absent(up{job="vmagent", host="bifrostix"})'
+            for: 15m
+            labels:
+              severity: critical
+              host: bifrostix
+            annotations:
+              summary: '{{ $labels.host }} has written no telemetry for 15 minutes.'
+              description: 'VictoriaMetrics holds no fresh up{job="vmagent",host="{{ $labels.host }}"} self-scrape: host down, vmagent down, or its remote-write path broken. Check UniFi (is_online) to split host-down from shipper-down.'
+          - alert: HostTelemetrySilentJarvis
+            expr: 'absent(up{job="vmagent", host="jarvis"})'
+            for: 15m
+            labels:
+              severity: critical
+              host: jarvis
+            annotations:
+              summary: '{{ $labels.host }} has written no telemetry for 15 minutes.'
+              description: 'VictoriaMetrics holds no fresh up{job="vmagent",host="{{ $labels.host }}"} self-scrape: host down, vmagent down, or its remote-write path broken. Check UniFi (is_online) to split host-down from shipper-down.'
+          - alert: HostTelemetrySilentSynology
+            expr: 'absent(up{job="vmagent", host="synology"})'
+            for: 15m
+            labels:
+              severity: critical
+              host: synology
+            annotations:
+              summary: '{{ $labels.host }} has written no telemetry for 15 minutes.'
+              description: 'VictoriaMetrics holds no fresh up{job="vmagent",host="{{ $labels.host }}"} self-scrape: host down, vmagent down, or its remote-write path broken. Check UniFi (is_online) to split host-down from shipper-down.'
+          - alert: HostTelemetrySilentTruenas
+            expr: 'absent(up{job="vmagent", host="truenas"})'
+            for: 15m
+            labels:
+              severity: critical
+              host: truenas
+            annotations:
+              summary: '{{ $labels.host }} has written no telemetry for 15 minutes.'
+              description: 'VictoriaMetrics holds no fresh up{job="vmagent",host="{{ $labels.host }}"} self-scrape: host down, vmagent down, or its remote-write path broken. Check UniFi (is_online) to split host-down from shipper-down.'
           # The floor case: no host writes at all, so up==0 cannot fire for anything.
           # An always-on host allowlist: workstations are off by policy when idle, so they
           # must not satisfy the floor; adding an always-on host means adding it here.
           - alert: HostScrapeFleetGone
-            expr: 'absent(up{job=~"doco-cd|minio|node-exporter|nvidia-gpu-exporter|smartctl-exporter|vlagent|vmagent", host=~"agentix|bifrost|jarvis|synology|truenas"})'
+            expr: 'absent(up{job=~"doco-cd|minio|node-exporter|nvidia-gpu-exporter|smartctl-exporter|vlagent|vmagent", host=~"agentix|bifrost|bifrostix|jarvis|synology|truenas"})'
             for: 15m
             labels:
               severity: critical
             annotations:
               summary: 'No docker host scrape target is up anywhere.'
-              description: 'VictoriaMetrics holds no up series for any host job (doco-cd, minio, node-exporter, nvidia-gpu-exporter, smartctl-exporter, vlagent, vmagent) on any always-on host (agentix, bifrost, jarvis, synology, truenas). That is the host fleet or the central write path, not one host.'
+              description: 'VictoriaMetrics holds no up series for any host job (doco-cd, minio, node-exporter, nvidia-gpu-exporter, smartctl-exporter, vlagent, vmagent) on any always-on host (agentix, bifrost, bifrostix, jarvis, synology, truenas). That is the host fleet or the central write path, not one host. A single silent host pages via HostTelemetrySilent instead.'
           # Blind-exporter floor: the scrape succeeds, so up stays 1, yet the exporter reads no
           # SMART data at all. smartctl_devices keeps its value in that state because
           # 'smartctl --scan' needs no SMART read, so zero per-disk temperature series is the
@@ -148,7 +218,7 @@ data:
           # Always-on allowlist as in HostScrapeFleetGone: sleeping workstations write no up
           # series, so a denylist here would only add false fires at wake-up races.
           - alert: SmartctlExporterNoDiskData
-            expr: 'count by (host, instance) (up{job="smartctl-exporter", host=~"agentix|bifrost|jarvis|synology|truenas"}) unless count by (host, instance) (smartctl_device_temperature{host=~"agentix|bifrost|jarvis|synology|truenas"})'
+            expr: 'count by (host, instance) (up{job="smartctl-exporter", host=~"agentix|bifrost|bifrostix|jarvis|synology|truenas"}) unless count by (host, instance) (smartctl_device_temperature{host=~"agentix|bifrost|bifrostix|jarvis|synology|truenas"})'
             for: 10m
             labels:
               severity: warning

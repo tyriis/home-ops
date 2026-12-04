@@ -8,6 +8,7 @@ on:
     paths:
       - docker/**
       - scripts/hooks/check-docker-compose.sh
+      - scripts/hooks/check_doco_docs.py
       - .github/workflows/docker.yaml
 
 concurrency:

@@ -211,3 +211,12 @@ endpoints:
     ui:
       hide-hostname: true
       hide-url: true
+  - name: agentix-a2a
+    group: agents
+    url: https://agentix-a2a.jazzlyn.dev
+    interval: 1m
+    conditions:
+      - "[STATUS] < 500"
+    ui:
+      hide-hostname: true
+      hide-url: true

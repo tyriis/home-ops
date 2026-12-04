@@ -22,11 +22,11 @@ spec:
   values:
     config:
       envoyGateway:
-        backend:
-          # Enables Backend resources. The arcane h2c tunnel Backend needs them.
-          enabled: true
         extensionApis:
           enableEnvoyPatchPolicy: true
+          # Backend refs in backendRefs are off by default (CVE-2021-25740 guidance);
+          # the arcane h2c tunnel Backend and its HTTPRoute rule need them.
+          enableBackend: true
         provider:
           kubernetes:
             deploy:

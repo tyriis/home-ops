@@ -40,4 +40,6 @@
 # https://mise-versions.jdx.dev/tools/openbao
 "aqua:openbao/openbao/bao" = "2.7.3"
 # https://mise-versions.jdx.dev/tools/litestream
-"aqua:benbjohnson/litestream" = "0.5.18"
+"aqua:benbjohnson/litestream" = "0.5.19"
+# https://mise-versions.jdx.dev/tools/yq
+"aqua:mikefarah/yq" = "4.54.3"

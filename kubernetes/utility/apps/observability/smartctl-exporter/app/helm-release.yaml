@@ -9,7 +9,7 @@ spec:
   chart:
     spec:
       chart: prometheus-smartctl-exporter
-      version: 0.19.3
+      version: 0.20.1
       sourceRef:
         kind: HelmRepository
         name: prometheus-community
@@ -22,9 +22,6 @@ spec:
       retries: 3
   uninstall:
     keepHistory: false
-  dependsOn:
-    - name: kube-prometheus-stack
-      namespace: observability
   values:
     fullnameOverride: *app
     config:
