@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: rhasspy/wyoming-whisper
-              tag: 3.10.0@sha256:d767988552784f59bbd612fbfe493919f04c1d4a5b4c1e1e768a6f86f8daaf9c
+              tag: 3.10.1@sha256:58aa3cd23339e8afec8c5b0107c0a1b540ed7497b4c86e64a694d1482ec02074
             env:
               HF_HOME: /data/huggingface
             args:
