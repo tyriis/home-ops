@@ -35,9 +35,6 @@ Thumbs.db
 # Crash log files
 crash.log
 
-# megalinter
-megalinter-reports/
-
 # downloaded tooling binaries (hack/get-deadvalues.sh)
 hack/bin/
 
