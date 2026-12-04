@@ -4,6 +4,10 @@
 
   networking.hostName = "bifrostix";
 
+  # Subnet-router role for the tailscale node (docker/bifrostix/tailscale):
+  # advertised subnets only forward while this is set; the verify-suite audits it.
+  boot.kernel.sysctl."net.ipv4.ip_forward" = "1";
+
   # Addressing: DHCP, no host-static block. The gateway holds a static
   # reservation for this NIC — controller entry "bifrostix", network
   # WORKSTATIONS (VLAN 30), fixed 192.168.30.31 (unifi
