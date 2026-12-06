@@ -205,7 +205,7 @@ example:
 
 ## Quality
 
-[![megalinter][megalinter-badge]][megalinter-url]
+[![pre-commit][pre-commit-badge]][pre-commit-url]
 
 <p align="right">(<a href="#top">back to top</a>)</p>
 
@@ -226,8 +226,8 @@ example:
 [k8s-at-home-url]: https://k8s-at-home.com/
 [letsencrypt-url]: https://letsencrypt.org/
 [renovate-dashboard-url]: https://app.renovatebot.com/dashboard#github/tyriis/home-ops
-[megalinter-badge]: https://github.com/tyriis/home-ops/workflows/MegaLinter/badge.svg?branch=main
-[megalinter-url]: https://github.com/tyriis/home-ops/actions/workflows/mega-linter.yaml?query=branch%3Amain
+[pre-commit-badge]: https://github.com/tyriis/home-ops/workflows/pre-commit/badge.svg?branch=main
+[pre-commit-url]: https://github.com/tyriis/home-ops/actions/workflows/pre-commit.yaml?query=branch%3Amain
 [gatus-url]: https://status.techtales.io
 
 <!-- Badges -->
