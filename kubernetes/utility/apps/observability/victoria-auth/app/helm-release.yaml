@@ -261,7 +261,7 @@ spec:
           app:
             image:
               repository: docker.io/victoriametrics/vmauth
-              tag: v1.157.0@sha256:f2691155bd12c39153ec26439e5d1b145f3bedc326d6b4c72965b06220f1c092
+              tag: v1.158.0@sha256:40858d99ad669061db5ef48863f78d13e02edce45c53dcad0e4101ca8a7b3661
             args:
               - -auth.config=/etc/vmauth/vmauth.yaml
               - -httpListenAddr=:8427
