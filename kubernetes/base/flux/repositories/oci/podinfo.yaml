@@ -9,5 +9,5 @@ spec:
   interval: 1h
   url: oci://ghcr.io/stefanprodan/charts/podinfo
   ref:
-    tag: 6.17.0
-    digest: sha256:258d0da545724b4eea8de5d5e724cd9a75aab3de79a87ba8d82ec402745cea58
+    tag: 7.0.0
+    digest: sha256:775196d6177d75492492af6146b3c34c6d34de730f26365391047ee29294a6bd
