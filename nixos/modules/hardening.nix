@@ -97,9 +97,15 @@ in
 
   # ---- kernel: sysctl baseline (CIS-L1/kspp consensus, Docker-safe) ----
   # rp_filter=2 (loose): strict mode can drop correctly-NAT'd container
-  # return paths. ip_forward stays enabled — required by Docker.
+  # return paths. Forwarding is declared, not assumed: Docker flips
+  # ip_forward at runtime but declares nothing, and Tailscale relay
+  # (exit node / subnet routes) requires BOTH v4 and v6 forwarding on —
+  # bifrost's admin console refused the exit node while v6 was 0
+  # (2026-12-08). verify.nix reads every declared value back live.
   # unprivileged BPF off (BPF loader needs CAP_BPF); perf_event_paranoid 3.
   boot.kernel.sysctl = {
+    "net.ipv4.ip_forward" = 1;
+    "net.ipv6.conf.all.forwarding" = 1;
     "kernel.dmesg_restrict" = 1;
     "kernel.kptr_restrict" = 2;
     "kernel.yama.ptrace_scope" = 1;
