@@ -39,7 +39,7 @@ services:
       USER_NAME: ${USER_NAME:-linuxserver.io}
       PUBLIC_KEY_URL: https://tyriis.dev/keys.txt
       DOCKER_MODS: lscr.io/linuxserver/mods:openssh-server-rsync
-    image: lscr.io/linuxserver/openssh-server:10.3_p1-r2-ls245@sha256:6e3ca2367a25ad4601ccc5170c283314bbe8ae3d472ede127a606a751cba5efb
+    image: lscr.io/linuxserver/openssh-server:10.3_p1-r2-ls246@sha256:ae9a29b4d2cc60991396f770ada9b63bff70dbbdc270975db8abf0d319109dcf
     mem_limit: 128m
     pids_limit: 64
     ports:
