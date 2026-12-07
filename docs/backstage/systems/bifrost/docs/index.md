@@ -1,10 +1,10 @@
 # System: bifrost
 
-The `bifrost` system is an ASUS NUC 14 Essential (Intel N250) mini-server running **NixOS** as the docker-lane host. Purpose: **LLM API gateway** (new-api) and **sparkDash host** (monitoring for the DGX Sparks).
+The bifrost system is an ASUS NUC 14 Essential mini-server. It runs NixOS as the docker-lane host. Its purpose is to serve as the LLM API gateway (new-api) and the sparkDash host (monitoring for the DGX Sparks).
 
-It is **LAN-only** — Tailscale is deliberately not deployed on this host.
+It operates on the LAN only. Tailscale is not deployed on this host.
 
-> **Successor to bifrostix:** bifrostix (NUC7i5) was the NixOS docker-lane pilot host, retired in December 2026. bifrost inherits the name, the address, and the workloads.
+> **Successor to bifrostix:** bifrostix (NUC7i5) was the NixOS docker-lane pilot host. It retired in December 2026. bifrost inherits the name, the address, and the workloads.
 
 ## Hardware
 
@@ -20,9 +20,9 @@ It is **LAN-only** — Tailscale is deliberately not deployed on this host.
 
 ## Deployment
 
-Deployed via **doco-cd** from `docker/bifrost/` in this repository: each service directory holds a thin compose
-**include shim** that pulls the shared service definition from `docker/deploy/<svc>/compose.yaml`, so host-relative
-paths (`env_file`, bind mounts) resolve against the host directory.
+Deploy via doco-cd from `docker/bifrost/` in this repository. Each service directory holds a thin
+compose include shim. The shim pulls the shared service definition from `docker/deploy/<svc>/compose.yaml`.
+Host-relative paths (env_file, bind mounts) resolve against the host directory.
 
 ## Current state
 
@@ -42,27 +42,26 @@ paths (`env_file`, bind mounts) resolve against the host directory.
 
 ## Verify live state
 
-Re-check rather than trusting this page. All probes run over SSH as root.
+Verify the live state instead of trusting this page. All probes run over SSH as root.
 
-| Check             | Probe                                                                                                    | Expect                                     |
-| ----------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Firewall live     | Run `nft list ruleset` and count `policy drop` occurrences                                               | 1 — input only; forward/output stay accept |
-| Core services     | `systemctl is-active nftables sshd docker`                                                               | `active` x3                                |
-| Sysctls persisted | `sysctl -n kernel.yama.ptrace_scope kernel.softlockup_panic`                                             | `1` and `1`                                |
-| Docker contract   | `docker info --format '{{.Driver}} {{.LoggingDriver}}'`                                                  | `overlay2 json-file`                       |
-| Declarative no-op | Run `cd /root/nixos && nixos-rebuild switch --flake .#bifrost` (on-host checkout; repo path is `nixos/`) | `Done.` with no diff                       |
+| Check             | Probe                                                                                                    | Expect                                         |
+| ----------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Firewall live     | Run `nft list ruleset` and count `policy drop` occurrences                                               | 1 — input only. Forward and output stay accept |
+| Core services     | `systemctl is-active nftables sshd docker`                                                               | `active` x3                                    |
+| Sysctls persisted | `sysctl -n kernel.yama.ptrace_scope kernel.softlockup_panic`                                             | `1` and `1`                                    |
+| Docker contract   | `docker info --format '{{.Driver}} {{.LoggingDriver}}'`                                                  | `overlay2 json-file`                           |
+| Declarative no-op | Run `cd /root/nixos && nixos-rebuild switch --flake .#bifrost` (on-host checkout; repo path is `nixos/`) | `Done.` with no diff                           |
 
 ## NixOS operational notes
 
-- **One risky control per rebuild**, reboot-gated; every rebuild so far has
+- Apply one risky control per rebuild. Gate each rebuild behind a reboot. Every rebuild so far
   self-recovered after a clean reboot (4 gates, ~80 s to back).
-- Firewall changes carry a **dead-man rollback timer**
-  (`systemd-run --on-active=180s <previous-generation>/bin/switch-to-configuration switch`),
-  disarmed only after fresh SSH sessions are proven. Note `systemctl abort`
-  leaves a transient timer pending — stop it explicitly.
-- **An nftables service restart mid-run flushes Docker's iptables-nft
-  tables.** Restart docker right after to re-sync published ports. Cold boot
-  has no such race (dockerd starts after nftables).
+- Firewall changes carry a dead-man rollback timer. The timer runs
+  `systemd-run --on-active=180s <previous-generation>/bin/switch-to-configuration switch`. Disarm it
+  only after you prove fresh SSH sessions work. Note: `systemctl abort` leaves a transient timer
+  pending. Stop it explicitly.
+- An nftables service restart mid-run flushes Docker's iptables-nft tables. Restart docker right
+  after to re-sync published ports. Cold boot has no such race because dockerd starts after nftables.
 
 ## Documentation
 

@@ -11,8 +11,3 @@ services:
       - "traefik.http.routers.newapi.rule=Host(`techtales.ai`)"
       - "traefik.http.routers.newapi.entrypoints=websecure"
       - "traefik.http.services.newapi.loadbalancer.server.port=3000"
-
-  litestream:
-    # s3.techtales.io resolves via the host's systemd-resolved stub;
-    # Docker's default resolver forwards to the host correctly.
-    {}
