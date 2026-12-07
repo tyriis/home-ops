@@ -1,6 +1,5 @@
 # NUC 14 Essential (NUC14MNK, Intel TWL-N250) — hardware facts for the
-# successor board. Hand-owned, mirroring hardware-bifrostix.nix's role;
-# unlike that file it is not generate-config output, so everything here
+# successor board. Hand-owned; unlike generate-config output, everything here
 # is deliberate and none of it is a "do not modify" promise.
 #
 # Storage identity is UNCHANGED from the NUC7i5: the SN720 disk with

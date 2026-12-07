@@ -133,7 +133,7 @@ in
             description = ''
               The ONE declared advertisement set, compared against
               'tailscale debug prefs' AdvertisedRoutes. Empty = endpoint
-              posture (the #12055 coexistence rule: bifrostix advertises
+              posture (the #12055 coexistence rule: hosts advertise
               nothing while truenas owns the LAN prefixes; filling this at
               router cutover makes double-announcement machine-red).
             '';

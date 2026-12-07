@@ -13,19 +13,14 @@
   # link, and it is the network — proven the hard way as bifrostix with
   # .180/.231 on one NIC (2026-11-16: kernel answers probes for the
   # static address from the lease source; the static is unreachable).
-  # Target state: controller entry "bifrost", fixed 192.168.100.10, the
-  # address the decommissioned Lightwhale host releases at cutover.
-  # Until then: unreserved DHCP; identity is the machine-id below, and
-  # the reservation keys to its DUID.
+  # Controller entry "bifrost" (48:21:0b:71:f2:40) has a fixed lease
+  # at 192.168.100.10; the reservation keys to the host's DUID.
 
-  # MAC-name the NIC only once the NUC14's MAC is known — read it at
-  # the first physical boot and fill this in (pattern of
-  # ./bifrostix.nix:10-eno1-name). Predictable naming is fine until
-  # then; nothing on this host addresses the interface by name yet.
-  # systemd.network.links."10-eno1-name" = {
-  #   matchConfig.MACAddress = "<fill at first physical boot>";
-  #   linkConfig.Name = "eno1";
-  # };
+  # MAC-name the NIC — known from first physical boot (2026-12-07).
+  systemd.network.links."10-eno1-name" = {
+    matchConfig.MACAddress = "48:21:0b:71:f2:40";
+    linkConfig.Name = "eno1";
+  };
 
   # The initrd SSH escape lane (docker-lane baseline) needs the NIC
   # driver present in stage 1 — a driverless initrd has no link, no

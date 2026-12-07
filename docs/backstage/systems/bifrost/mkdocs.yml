@@ -1,10 +1,9 @@
 ---
 site_name: bifrost
-site_description: bifrost — LLM API gateway host (Lightwhale OS)
+site_description: bifrost — LLM API gateway host (NixOS)
 
 nav:
   - Overview: index.md
-  - DNS runbook: runbooks/dns-lightwhale-local-domains.md
 
 theme:
   name: material

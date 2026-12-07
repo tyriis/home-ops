@@ -116,15 +116,6 @@ spec:
                     deny_paths: ["/.*"]
                     url_prefix: "http://victoria-logs-victoria-logs-single-server.observability.svc.cluster.local:9428"
 
-              - name: bifrostix
-                bearer_token: "%{VMAUTH_TOKEN_BIFROSTIX}"
-                url_map:
-                  - src_paths: ["/insert/.*"]
-                    url_prefix: "http://victoria-logs-victoria-logs-single-server.observability.svc.cluster.local:9428"
-                  - src_paths: ["/.*"]
-                    deny_paths: ["/.*"]
-                    url_prefix: "http://victoria-logs-victoria-logs-single-server.observability.svc.cluster.local:9428"
-
               - name: grafana-readonly
                 bearer_token: "%{VMAUTH_TOKEN_GRAFANA}"
                 url_map:
@@ -216,15 +207,6 @@ spec:
 
               - name: agentix-metrics
                 bearer_token: "%{VMAUTH_TOKEN_AGENTIX_METRICS}"
-                url_map:
-                  - src_paths: ["/api/v1/write"]
-                    url_prefix: "http://vmsingle-vmsingle.observability.svc.cluster.local:8428"
-                  - src_paths: ["/.*"]
-                    deny_paths: ["/.*"]
-                    url_prefix: "http://vmsingle-vmsingle.observability.svc.cluster.local:8428"
-
-              - name: bifrostix-metrics
-                bearer_token: "%{VMAUTH_TOKEN_BIFROSTIX_METRICS}"
                 url_map:
                   - src_paths: ["/api/v1/write"]
                     url_prefix: "http://vmsingle-vmsingle.observability.svc.cluster.local:8428"

@@ -16,36 +16,33 @@ is made (see [Future: tailnet + YubiKey ssh-agent](#future-tailnet--yubikey-ssh-
 | arcane    | — (Traefik)      | `.doco-cd.bifrost.yaml` | `deploy/arcane` (digest-pinned image)                     |
 | vlagent   | `127.0.0.1:9500` | `.doco-cd.bifrost.yaml` | `deploy/victoria-logs-collector` (log shipper, see below) |
 
-**Log shipping:** `victoria-logs-collector/` tails the Lightwhale host syslog
-(`/var/log/messages`, BusyBox `syslogd`) and ships it to VictoriaLogs (`https://logs.techtales.io`)
-through vmauth with the bifrost unit token. `TZ=Europe/Vienna` is REQUIRED: BusyBox syslogd stamps
+**Log shipping:** `victoria-logs-collector/` tails two streams and ships them to VictoriaLogs (`https://logs.techtales.io`)
+through vmauth with the bifrost unit token. `TZ=Europe/Vienna` is REQUIRED: rsyslog stamps
 the file in local CEST and vlagent parses those timestamps in the container timezone — without it
 the lines ship with a 2h-future timestamp and fall outside every default Grafana time range.
-Docker runs with `--log-driver=syslog` as the daemon default, so containers without an
-override are in the same file, tagged `docker:<name>#<id>`. Stacks that want structured
-fields override it per-shim with a json-file `logging:` block (driver, max-size/max-file,
-`labels:` — proven live 2026-10-30: the vendor daemon honors the override and embeds
-`attrs`); those containers write to the data root
-`/mnt/lightwhale-data/lightwhale-state/docker/containers/*/*-json.log` (writable NVMe
-btrfs — the read-only squashfs root is not involved). The collector bind-mounts that
-directory as `/host/containers:ro` and tails `*-json.log` as `app="containers"`, with the
-embedded `attrs.*` carrying the compose labels (same query shape as synology/truenas).
-A flipped container is GONE from the syslog stream — the `containers` glob must be live
-before any flip. The `tag:` log-opt is accepted by the daemon but ignored by json-file;
-never add it. Host syslog shipping stays regardless: `sshd`, kernel, and the
-`/etc/init.d/SNN` scripts live only in `/var/log/messages`. The
+
+**Host syslog stream:** `/var/log/messages*` (journald-forwarded via rsyslog) carries sshd, host daemons,
+and kernel messages. The collector bind-mounts `/var/log` as `/var/log:ro` and tails the glob
+`messages*` as `app="syslog"`.
+
+**Container logs stream:** Docker runs with `--log-driver=json-file` as the daemon default
+(NixOS docker-lane baseline), so every container writes structured JSON logs with compose labels
+embedded as `attrs`. Those logs live at the data root
+`/persistent/docker/containers/*/*-json.log` (persistent subvolume, writable btrfs). The collector
+bind-mounts that directory as `/host/containers:ro` and tails `*-json.log` as `app="containers"`,
+with the embedded `attrs.*` carrying the compose labels (same query shape as synology/truenas).
+
+Host syslog shipping stays regardless: `sshd`, kernel, and the
+NixOS activation scripts live only in `/var/log/messages`. The
+`containers` glob is live by default (json-file is the daemon baseline). The
 `sops.env` there must hold `VL_TOKEN` = the `VMAUTH_TOKEN_BIFROST` value from the `vmauth-tokens`
 secret (`kubernetes/utility/apps/observability/victoria-auth/app/secrets.sops.yaml`). Encrypt it with
 the bifrost recipient (`docker/bifrost/.*/sops\.env`). **The glob is `/var/log/messages*`, not a
-single path, and `/var/log` is mounted as a directory — this is a bug fix, not style.** BusyBox
-`syslogd` rotates by rename+recreate: `messages` becomes `messages.0` (fresh inode, ~every 200KB of
-load). A tailer pinned to the exact path keeps tracking the old inode and silently stops tailing at
-every rotation — the vlagent process stays healthy, so Docker never restarts it and nothing alerts
-(2026-10-15: two wedges, 44 min and 2 min after start; stream dark ~10h each time, only a VL-side
-gap analysis caught it). Pattern-based discovery follows the rotation chain and cannot wedge
-(verified locally against vlagent v1.53.0 with rename+recreate). Restarting a wedged collector
+single path, and `/var/log` is mounted as a directory — this is a bug fix, not style.** logrotate
+runs with `copytruncate = true` (size 50M, rotate 4): the file is truncated in place, the inode
+stays the same, and the tailer never loses the path. Restarting a wedged collector
 logs `rotated log file not found (inode=...)` and skips the gap — lines in rotated files already
-deleted/compressed (.gz is unreadable to vlagent) are lost for good; keep rotation frequency low.
+deleted/compressed (.gz is unreadable to vlagent) are lost for good.
 
 Per-service layout: each service dir holds a **real** thin `compose.yaml` **include shim** plus its
 host state. The shim `include:`s the shared service definition from `docker/deploy/<svc>/` with
