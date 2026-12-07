@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
-# Weekly bump of the nixos/flake.lock nixpkgs pin (bifrostix docker-lane pilot, #11792).
+# Weekly bump of the nixos/flake.lock nixpkgs pin (bifrost docker-lane, #11792).
 # Nix-native by design: Renovate's beta nix manager delegates to an external nix
 # binary anyway, so this job runs nix itself, verifies the system builds, and
 # opens a PR whose body summarizes what moved inside nixpkgs.
@@ -68,7 +68,7 @@ jobs:
           echo "bumped=true" >> "$GITHUB_OUTPUT"
           # Build the toplevel at the new pin so a PR only ever opens on a
           # green eval. Binary cache covers most of the closure.
-          nix build .#nixosConfigurations.bifrostix.config.system.build.toplevel \
+          nix build .#nixosConfigurations.bifrost.config.system.build.toplevel \
             --no-link --print-build-logs
 
       - name: Summarize nixpkgs range
@@ -127,7 +127,7 @@ jobs:
             echo ""
             echo "## Gate before any host switch"
             echo ""
-            echo "- On bifrostix: nvd against the new toplevel, review version diffs."
+            echo "- On bifrost: nvd against the new toplevel, review version diffs."
             echo "- nixos-rebuild switch, reboot self-recovery probe, one risky control per rebuild."
             echo "- Generation rollback is the escape lane. Do not boot-loaders unless planned."
           } > /tmp/pr-body.md

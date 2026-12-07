@@ -90,7 +90,7 @@
 
   # Central log pipeline (#11792 acceptance 4): journald -> rsyslog ->
   # /var/log/messages, tailed by the vlagent stack
-  # (docker/bifrostix/victoria-logs-collector). logrotate bounds growth: the
+  # (docker/bifrost/victoria-logs-collector). logrotate bounds growth: the
   # file lives on the wiped root and would otherwise grow unbounded between
   # reboots; vlagent's messages* glob covers the rotated siblings.
   services.rsyslogd.enable = true;

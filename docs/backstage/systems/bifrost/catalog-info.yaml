@@ -15,7 +15,7 @@ metadata:
       type: other
   tags:
     - docker
-    - lightwhale
+    - nixos
     - llm
     - gateway
 spec:

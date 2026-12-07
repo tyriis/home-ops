@@ -98,14 +98,13 @@ path present, since the shim sets `create_host_path: false`.
 
 ## bifrost (dormant)
 
-The bifrost stack exists but is not registered in `docker/.doco-cd.bifrost.yaml`. Lightwhale cannot
-provide a boot-reliable subnet router: persistent `/etc` becomes visible only at `S11persistence`
-inside a forward-only `rcS`, the netfilter kernel is cut-down, and a clean reboot hung and needed a
-hard reset. Runtime behaviour — registration, peering, subnet routing, offsite transit — was validated
-before that.
+The bifrost stack exists but is not registered in `docker/.doco-cd.bifrost.yaml`. The host boots
+reliably on NixOS with systemd-networkd and a persistent root; the original Lightwhale boot-reliability
+concerns that blocked adoption are resolved. Runtime behaviour — registration, peering, subnet
+routing, offsite transit — was validated before the host migration.
 
-To re-adopt it on another host: register the host in its doco-cd config with a host-init hook that runs
-early and persists, mint a fresh authkey, and re-encrypt that host's `sops.env`.
+To re-adopt it: register the host in its doco-cd config, mint a fresh authkey, and re-encrypt that
+host's `sops.env`.
 
 ## verification
 
