@@ -2,6 +2,10 @@
 site_name: openbao
 nav:
   - Home: index.md
+  - Architecture: architecture.md
+  - Unseal: unseal.md
+  - Snapshots and restore: snapshots-and-restore.md
+  - Terraform auth backends: terraform-auth.md
 
 plugins:
   - techdocs-core

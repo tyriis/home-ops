@@ -14,8 +14,13 @@ metadata:
       title: Flux definitions
       icon: github
       type: github-repository
+    - url: https://openbao.org/docs/
+      title: OpenBao documentation
+      icon: download
+      type: documentation
   tags:
     - secops
+    - secrets
 spec:
   type: service
   lifecycle: experimental

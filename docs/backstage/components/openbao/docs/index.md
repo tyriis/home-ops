@@ -1,107 +1,43 @@
 # SecOps - OpenBao
 
-This cluster is using [autounseal-gcpkms][hashicorp-tutorial-unseal-gcpkms] to unseal the vault.
+OpenBao is a secrets and encryption management system. It is a fork of HashiCorp
+Vault. It runs in the `secops` namespace of the utility cluster.
 
-## Prerequisites in GCP
+The cluster uses the OpenBao `static` Auto Unseal. OpenBao reads the unseal key
+from an environment variable at start. No manual unseal is needed in normal
+operation. See [unseal](unseal.md) for details.
 
-- active keyring and key in KMS
-- Service account role `roles/cloudkms.cryptoKeyEncrypterDecrypter` and `roles/cloudkms.viewer`, preferably on crypto key level
+## Facts
 
-## Init fresh vault
+| Item       | Value                                      |
+| ---------- | ------------------------------------------ |
+| Namespace  | `secops`                                   |
+| Chart      | `openbao` (Flux HelmRelease)               |
+| HA mode    | Raft, 1 replica                            |
+| Seal       | `static`, key from `STATIC_UNSEAL_KEY`     |
+| Key source | Google Secret Manager, delivered by ESO    |
+| Snapshots  | Daily raft snapshot CronJob, stored in GCS |
 
-Vault can be initialized with the seal configuration in place. After initial start it will complain about not be able to unseal.
-Exec in Vault Pod and do the following:
+## Pages
 
-```shell
-vault status          # running, should be recovery seal type: gcpckms, sealed: true)
-vault operator init   # initialises with 5 key shares and a key treshold of 3
-vault operator unseal # do this 3 times if seal is not gcpckms
-vault status          # should be recovery seal type: shamir, initialized: true, sealed: false
+- [Architecture](architecture.md) — components and the key delivery chain.
+- [Unseal](unseal.md) — how the static seal works, checks, and pitfalls.
+- [Snapshots and restore](snapshots-and-restore.md) — backup CronJob and restore runbook.
+- [Terraform auth backends](terraform-auth.md) — Kubernetes auth backend values for Terraform.
+
+## Flux definitions
+
+The manifests live in
+`kubernetes/utility/apps/secops/openbao/`. The Flux `Kustomization` order is:
+
+```text
+external-secrets-stores -> openbao-unseal -> openbao
 ```
 
-**Important**: Save recovery keys and root token securely for disaster recovery.
+`openbao-unseal` creates the key Secret before `openbao` starts.
 
-## Restore vault from raft backup
+## Official documentation
 
-### Prerequisites
-
-- raft backup locally
-- openbao running (red)
-
-### Steps
-
-copy snapshot to openbao pod
-
-```shell
-kubectl cp raft.snap secops/openbao-0:/openbao
-```
-
-exec into openbao pod
-
-```shell
-kubectl exec -it openbao-0 -n secops -- /bin/sh
-```
-
-init vault and export new VAULT_TOKEN to env
-
-```shell
-export VAULT_TOKEN=$(vault operator init | grep "Initial Root Token" | awk '{print $NF}')
-```
-
-restore snapshot
-
-```shell
-vault operator raft snapshot restore -force openbao/raft.snap
-```
-
-verify
-
-```shell
-vault status # should be recovery seal type: gcpckms, initialized: true, sealed: false
-```
-
-## Migrate existing vault to auto-unseal with gcpckms
-
-- prepare unseal keys
-- stop vault
-- add seal definition to config.hcl
-- start vault
-- unseal using the command `vault operator unseal -migrate`
-- enter all remaining unseal keys
-
-```shell
-vault status # should be recovery seal type: shamir, sealed: false
-```
-
-## Configure auth backends in terraform
-
-### Kubernetes auth backend
-
-Kubernetes auth backend in terraform requires the following information:
-
-get `HOST`
-
-```shell
-kubectl config view --minify -o jsonpath="{.clusters[0].cluster.server}"
-```
-
-get `CA_CERT`
-
-```shell
-kubectl get secret openbao-auth -n secops -o jsonpath="{.data['ca\.crt']}"
-```
-
-get `SA_TOKEN`
-
-```shell
-kubectl get secret openbao-auth -n secops -o jsonpath="{.data.token}"
-```
-
-**Important**: Service account tokens must be updated when the service account is recreated.
-
-<!-- MARKDOWN LINKS & IMAGES -->
-<!-- https://www.markdownguide.org/basic-syntax/#reference-style-links -->
-
-<!-- Links -->
-
-[hashicorp-tutorial-unseal-gcpkms]: https://learn.hashicorp.com/tutorials/vault/autounseal-gcp-kms
+- OpenBao: <https://openbao.org/docs/>
+- Static seal: <https://openbao.org/docs/configuration/seal/static/>
+- OpenBao Helm chart: <https://github.com/openbao/openbao-helm>
