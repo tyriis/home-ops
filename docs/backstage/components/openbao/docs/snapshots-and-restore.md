@@ -5,11 +5,9 @@
 A CronJob (`openbao/snapshots/`, HelmRelease `openbao-snapshots`) saves a raft
 snapshot every day at 06:00 Europe/Vienna. The job:
 
-1. Logs in with the Kubernetes auth backend (`auth/utility`, role
-   `openbao-snapshots`) using the pod service account token.
+1. Logs in with the Kubernetes auth backend (`auth/utility`, role `openbao-snapshots`) using the pod service account token.
 2. Runs `bao operator raft snapshot save`.
-3. Uploads the snapshot to a Google Cloud Storage bucket. The Google service
-   account JSON arrives from OpenBao itself through an ESO ClusterSecretStore.
+3. Uploads the snapshot to a Google Cloud Storage bucket. The Google service account JSON arrives from OpenBao itself through an ESO ClusterSecretStore.
 
 Check the last runs:
 

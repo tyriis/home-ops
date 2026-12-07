@@ -76,7 +76,6 @@ autoseal`. Removing the old block fixed the auto-unseal.
 
 If the pod is sealed after a restart, check in this order:
 
-1. The ExternalSecret status. The Secret must exist before the pod starts. The
-   Flux `openbao` Kustomization depends on `openbao-unseal` for this.
+1. The ExternalSecret status. The Secret must exist before the pod starts. The Flux `openbao` Kustomization depends on `openbao-unseal` for this.
 2. The `gcpsm-backend` store status. A broken store means no key sync.
 3. The pod environment. The variable `STATIC_UNSEAL_KEY` must be present.
