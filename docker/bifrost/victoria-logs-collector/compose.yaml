@@ -29,6 +29,9 @@ services:
       # Docker carry the compose labels — same shape as synology/truenas).
       - -fileCollector.glob=/host/containers/*/*-json.log
       - '-fileCollector.extraFields={"app":"containers"}'
+      # Audit logs (auditd writes to /var/log/audit/audit.log).
+      - -fileCollector.glob=/var/log/audit/audit.log
+      - '-fileCollector.extraFields={"app":"audit"}'
     volumes:
       - /var/log:/var/log:ro
       # Docker data root on the persistent subvolume (NixOS docker-lane baseline).
