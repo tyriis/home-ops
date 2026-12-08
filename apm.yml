@@ -1,0 +1,21 @@
+---
+name: home-ops
+version: 1.0.0
+# hermes only: apm deploys to .agents/skills/, which opencode auto-scans as a
+# compatibility source; the fluxcd agent lives in the global manifest.
+targets: [hermes]
+dependencies:
+  apm:
+    # STE writing style
+    - git: danyuchn/asd-ste100-skill
+    # Flux CD skills (repo-relevant; global set mirrors these)
+    - git: fluxcd/agent-skills
+      skills:
+        - gitops-cluster-debug
+        - gitops-knowledge
+        - gitops-repo-audit
+executables:
+  deny:
+    fluxcd/agent-skills:
+      hooks: true
+      mcp: true

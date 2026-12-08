@@ -54,3 +54,7 @@ kubernetes/**/bootstrap/**/charts
 .slim/worktrees/
 .slim/worktrees.json
 # END oh-my-opencode-slim worktrees
+
+
+# APM dependencies
+apm_modules/
