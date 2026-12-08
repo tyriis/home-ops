@@ -22,9 +22,9 @@ any Kubernetes cluster.
   The full image includes its own PostgreSQL under `/home/hindsight/.pg0`. The named volume `hindsight_data` stores that data.
   `shm_size: 1g` is required.
 - Ports are **loopback-only** on both hosts: API `:8888`, control-plane UI `:9999` (`HOST_BIND=127.0.0.1`). Only local
-  agents talk to each instance; neither is published through Traefik.
+  agents talk to each instance. Neither is published through Traefik.
 - Hardened: fixed uid/gid `1000`, `no-new-privileges`, `cap_drop: ALL`, `read_only` rootfs + tmpfs scratch.
-- `stop_grace_period: 75s` gives in-flight tasks time to end cleanly. A hard kill leaves tasks in `processing`; see `HINDSIGHT_API_WORKER_ID`.
+- `stop_grace_period: 75s` gives in-flight tasks time to end cleanly. A hard kill leaves tasks in `processing`. See `HINDSIGHT_API_WORKER_ID`.
 - Embeddings and the reranker run **locally on CPU**, in-process, with image defaults on both hosts. No API key is needed.
 - The LLM is remote. The `HINDSIGHT_API_LLM_*` variables select the new-api gateway at `techtales.ai/v1`. Per-bank gateway
   limits and cost attribution apply when `HINDSIGHT_API_LLM_SEND_BANK_AS_USER` is `true`.
@@ -50,9 +50,9 @@ Banks in use:
 
 - `HINDSIGHT_API_LLM_MAX_CONCURRENT=1` on **both** hosts — image default 32 caused a retry storm against vLLM
   (2026-10-23: extraction calls with default reasoning hit the 120s timeout, got cancelled, retried, and pinned ~20
-  concurrent streams on the cluster). `enable_thinking=false` in `HINDSIGHT_API_LLM_EXTRA_BODY` is the actual fix; the
+  concurrent streams on the cluster). `enable_thinking=false` in `HINDSIGHT_API_LLM_EXTRA_BODY` is the actual fix. The
   caps are the safety net. Two instances at 1 each therefore hold two gateway slots in total.
-- `HINDSIGHT_API_WORKER_MAX_SLOTS=10` (image default). Task slots do not change LLM call volume; the semaphore does.
+- `HINDSIGHT_API_WORKER_MAX_SLOTS=10` (image default). Task slots do not change LLM call volume. The semaphore does.
   The consolidation reservation (image default 2) must stay below this value. Equal values leave no slot for retains.
 - Stable `HINDSIGHT_API_WORKER_ID` per host (`hindsight-jarvis`, `hindsight-agentix`). The poller reclaims only tasks with
   its own id. After a hard kill, a boot with another id cannot reclaim tasks left in `processing`. Observed 2026-10-25: a
@@ -73,8 +73,8 @@ In the host column, `template` means the host sets no value. `per host` means ea
 | --------------------------------------------------- | ------------------------- | ------------------------ | ----------------------- | ----------------------------------------------------------------------------------------- |
 | `HINDSIGHT_API_LLM_EXTRA_BODY`                      | none                      | `enable_thinking: false` | template                | Turns thinking off. Keeps extraction calls under the timeout.                             |
 | `HINDSIGHT_API_LLM_TIMEOUT`                         | 120                       | 600                      | template                | Time limit per LLM attempt. A timed-out call keeps running upstream.                      |
-| `HINDSIGHT_API_REFLECT_WALL_TIMEOUT`                | 300                       | 900                      | template                | Limit per task; refresh excludes LLM queue time. Must exceed `HINDSIGHT_API_LLM_TIMEOUT`. |
-| `HINDSIGHT_API_LLM_MAX_RETRIES` (+ backoff)         | 3 / 1.0 / 60.0            | 2 / 2 / 30               | template                | Retries per call; attempts = retries + 1. Then initial and max backoff.                   |
+| `HINDSIGHT_API_REFLECT_WALL_TIMEOUT`                | 300                       | 900                      | template                | Limit per task. Refresh excludes LLM queue time. Must exceed `HINDSIGHT_API_LLM_TIMEOUT`. |
+| `HINDSIGHT_API_LLM_MAX_RETRIES` (+ backoff)         | 3 / 1.0 / 60.0            | 2 / 2 / 30               | template                | Retries per call. Attempts = retries + 1. Then initial and max backoff.                   |
 | `HINDSIGHT_API_LLM_MAX_CONCURRENT`                  | 32                        | 2                        | `1` / `1`               | Provider-wide cap on LLM calls. Increase only if the queue is long. Adds gateway load.    |
 | `HINDSIGHT_API_WORKER_MAX_SLOTS`                    | 10                        | 10                       | template                | Concurrent tasks per worker. Task count does not change LLM load.                         |
 | `HINDSIGHT_API_WORKER_CONSOLIDATION_RESERVED_SLOTS` | 2                         | 2                        | template                | Slots kept for consolidation. Keep `HINDSIGHT_API_WORKER_MAX_SLOTS` above it.             |
@@ -110,7 +110,7 @@ at hand:
 sops docker/agentix/hindsight/sops.env           # or: SOPS_AGE_KEY_FILE=<agentix key> sops ...
 ```
 
-- `HINDSIGHT_API_TENANT_API_KEY` — generated; the local agents send it as `Bearer` (put it in agentix's
+- `HINDSIGHT_API_TENANT_API_KEY` — generated. The local agents send it as `Bearer` (put it in agentix's
   `~/.hindsight/coding-agent.json`).
 - `HINDSIGHT_CP_ACCESS_KEY` / `HINDSIGHT_CP_DATAPLANE_API_KEY` — generated control-plane credentials for `:9999`.
 - `HINDSIGHT_API_LLM_API_KEY` — `REPLACE_ME`: **replace with a real new-api gateway token before the first retain**, or
@@ -132,5 +132,5 @@ never commit it). 2026-10 notes:
   longer-prefix re-enables for `~/projects` and `~/research` stops surveys on the home repo without touching real
   repos.
 - `survey_refresh` had a re-fire loop (`commits: 0, retry: true` every session start, e.g.
-  `coding-agent::multi-file-commit`); top-level `"codebaseSurvey": false` (2026-10-28) disables surveys globally —
+  `coding-agent::multi-file-commit`). Top-level `"codebaseSurvey": false` (2026-10-28) disables surveys globally —
   new repos then get git-log seeding but no structural survey. `surveyRefreshCommits: 0` is the surgical alternative.

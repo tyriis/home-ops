@@ -44,13 +44,13 @@ Host-relative paths (env_file, bind mounts) resolve against the host directory.
 
 Verify the live state instead of trusting this page. All probes run over SSH as root.
 
-| Check             | Probe                                                                                                    | Expect                                         |
+| Verify            | Probe                                                                                                    | Expect                                         |
 | ----------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | Firewall live     | Run `nft list ruleset` and count `policy drop` occurrences                                               | 1 — input only. Forward and output stay accept |
 | Core services     | `systemctl is-active nftables sshd docker`                                                               | `active` x3                                    |
 | Sysctls persisted | `sysctl -n kernel.yama.ptrace_scope kernel.softlockup_panic`                                             | `1` and `1`                                    |
 | Docker contract   | `docker info --format '{{.Driver}} {{.LoggingDriver}}'`                                                  | `overlay2 json-file`                           |
-| Declarative no-op | Run `cd /root/nixos && nixos-rebuild switch --flake .#bifrost` (on-host checkout; repo path is `nixos/`) | `Done.` with no diff                           |
+| Declarative no-op | Run `cd /root/nixos && nixos-rebuild switch --flake .#bifrost` (on-host checkout. Repo path is `nixos/`) | `Done.` with no diff                           |
 
 ## NixOS operational notes
 

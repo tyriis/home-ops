@@ -41,7 +41,7 @@ state-encoding: |
 
 ### rules
 
-These rules are the requirements; they are the base for the state machine:
+These rules are the requirements. They are the base for the state machine:
 
 ```yaml
 - if: motion is on and light is off and time is between 00:00-08:00 local time

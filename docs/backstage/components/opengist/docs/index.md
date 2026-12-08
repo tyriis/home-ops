@@ -1,6 +1,6 @@
 # opengist
 
-Self-hosted gist service (Gist clone). Every gist is a real git repository; clone and push over HTTP. Deployed in the **utility** cluster, namespace `git-system`, next to forgejo.
+Self-hosted gist service (Gist clone). Every gist is a real git repository. Clone and push over HTTP. Deployed in the **utility** cluster, namespace `git-system`, next to forgejo.
 
 ## architecture
 
@@ -30,9 +30,9 @@ The reloader annotation restarts the pod when the secret rotates.
 
 **Admin bootstrap:** the _first user created_ becomes admin. Sign in via Pocket ID first, before anyone else.
 
-**Admin panel toggles** (`/-/admin-panel` → configuration; these are runtime settings stored in SQLite, not env vars):
+**Admin panel toggles** (`/-/admin-panel` → configuration. These are runtime settings stored in SQLite, not env vars):
 
-- Require login to browse: **on** — the core switch; all browsing, search, gist pages, raw files and clones require a session.
+- Require login to browse: **on** — the core switch. All browsing, search, gist pages, raw files and clones require a session.
 - Allow individual gists without login: **off** — no anonymous exception links.
 - Disable user signup: **on** — accounts come only via OIDC.
 - Disable login form: **on** — force OIDC-only login.
@@ -41,28 +41,28 @@ The reloader annotation restarts the pod when the secret rotates.
 
 - Create a gist in the web UI (or `git push` to init — the repo URL is offered per gist).
 - Clone/push over HTTP only: `https://gist.techtales.io/<user>/<gist>.git`.
-- Git does **not** use Pocket ID SSO. Create an access token at `/-/settings/access-tokens`; git prompts for username (your opengist username) and password (the token).
+- Git does **not** use Pocket ID SSO. Create an access token at `/-/settings/access-tokens`. Git prompts for username (your opengist username) and password (the token).
 - Anonymous clone does not work — a consequence of internal-only mode (intended, see below).
 
 ## design decisions
 
 - **No gateway-level auth on purpose.** The repo's `envoy-pocketid` component must NOT be attached to this
   HTTPRoute: its ext-auth reads only the `pocketid-token` cookie, so git clients and API-token requests would
-  get 401. Opengist is its own OIDC client; all routes pass the edge unauthenticated and the app enforces auth
+  get 401. Opengist is its own OIDC client. All routes pass the edge unauthenticated and the app enforces auth
   per request.
 - **Internal-only instance.** No anonymous browsing or raw downloads. Flipping "Allow individual gists without login" back on is the escape hatch for link-sharing — a runtime toggle, no redeploy.
-- **No SSH git server (v1).** HTTP covers clone/push; skipping 2222 avoids host-key management and an extra Service/route. Revisit only if SSH becomes a hard requirement.
-- **app-template over the official chart.** Repo standardizes on app-template 5.2.1; kubesearch survey (Oct 2026) found 4/4 real-world k8s deployments use app-template, 0/4 the official 0.x chart.
-- **SQLite + RWO + `Recreate`.** Single writer; RollingUpdate can wedge a rollout on the volume. Matches all four surveyed deployments.
+- **No SSH git server (v1).** HTTP covers clone/push. Skipping 2222 avoids host-key management and an extra Service/route. Revisit only if SSH becomes a hard requirement.
+- **app-template over the official chart.** Repo standardizes on app-template 5.2.1. Kubesearch survey (Oct 2026) found 4/4 real-world k8s deployments use app-template, 0/4 the official 0.x chart.
+- **SQLite + RWO + `Recreate`.** Single writer. RollingUpdate can wedge a rollout on the volume. Matches all four surveyed deployments.
 - **OIDC admin mapping.** `OG_OIDC_GROUP_CLAIM_NAME=groups` + `OG_OIDC_ADMIN_GROUP=admins` — same Pocket ID group forgejo uses, so forgejo admins are also opengist admins. Namespace a dedicated group later if that is too broad.
-- **stdout-only logs.** Upstream default (`stdout,file`) also writes `opengist.log` onto the data PVC without rotation; `OG_LOG_OUTPUT=stdout` removed the file copy (PR #10900).
+- **stdout-only logs.** Upstream default (`stdout,file`) also writes `opengist.log` onto the data PVC without rotation. `OG_LOG_OUTPUT=stdout` removed the file copy (PR #10900).
 - **Secrets via OpenBao + ExternalSecrets** — utility-cluster convention (SOPS stays reserved for bootstrap material).
 
 ## troubleshooting
 
 - `curl -I https://gist.techtales.io` returns **404 on `/`** for HEAD — expected: `/` registers GET only
-  (upstream registers HEAD just for `/healthcheck`). Use `curl -s -o /dev/null -w '%{http_code}'` for GET; an
+  (upstream registers HEAD just for `/healthcheck`). Use `curl -s -o /dev/null -w '%{http_code}'` for GET. An
   anonymous GET `/` redirects to `/-/all` (browse mode) or to `/-/login` once "Require login to browse" is on.
 - `GET /` is the _new-gist_ page upstream — the browse page is `/-/all`, login is `/-/login` (reserved routes moved under `/-/` in v1.15).
 - ExternalSecret `SecretSyncedError` with "map has no entry for key X" → a key name in the OpenBao entry is misspelled, not the path.
-- Pod stuck `CreateContainerConfigError` with "secret opengist not found" → the ExternalSecret is red; fix the OpenBao keys first.
+- Pod stuck `CreateContainerConfigError` with "secret opengist not found" → the ExternalSecret is red. Fix the OpenBao keys first.

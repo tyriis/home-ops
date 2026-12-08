@@ -30,7 +30,7 @@ Replace `<control-plane-node>` with the IP or hostname of each control plane nod
 
 > "Note: Defragmentation is resource-intensive and temporarily blocks reads and writes for the node being defragmented. Always run it on one node at a time to avoid impacting cluster availability"
 
-**Verify Defragmentation**
+**Check Defragmentation**
 After defragmentation, run the status command again:
 
 ```bash
@@ -59,7 +59,7 @@ The "DB SIZE" should now closely match the "IN USE" size, and the fragmentation 
 - Cause: High write load or frequent object changes
 - Resolution:
 
-  If your etcd database frequently approaches its space quota, consider increasing the quota in your Talos machine configuration under the etcd.extraArgs.quota-backend-bytes setting, then reboot the node for the change to take effect.
+  If your etcd database frequently approaches its space quota, increase the quota in the Talos machine configuration. Set etcd.extraArgs.quota-backend-bytes, then reboot the node for the change to take effect.
 
   Regularly monitor etcd health and perform defragmentation as part of routine maintenance, especially for clusters with high churn (frequent writes/deletes).
 

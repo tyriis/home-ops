@@ -5,7 +5,7 @@
 The `CephPGsDamaged` alert in Ceph, a distributed storage system, indicates that one or more Placement Groups (PGs) in the Ceph cluster are in a damaged state.
 
 A Placement Group (PG) in Ceph is a logical partition of objects in the system.
-It's the smallest unit of data distribution and replication. When a PG is damaged, it means that some of the data in the PG is inconsistent or missing, which can lead to data loss or unavailability.
+It is the smallest unit of data distribution and replication. A damaged PG has inconsistent or missing data. This can lead to data loss or unavailability.
 
 This alert is typically triggered when there are issues with the underlying storage (like disk failures), network partitions, or bugs in the Ceph software itself.
 
@@ -47,10 +47,10 @@ less /var/log/ceph/ceph-osd.*.log
 
 Check the Hardware: Issues with the underlying hardware, such as disk failures or network partitions, can cause PGs to become damaged. Check the health of the disks and the network on the OSD hosts.
 
-Check for Software Bugs: If you can't find any issues with the hardware or the OSD logs, the issue might be caused by a bug in the Ceph software.
+Check for Software Bugs: If the hardware and OSD logs show no issues, a bug in the Ceph software might cause the problem.
 Check the Ceph issue tracker and the Ceph mailing list for known issues that might be related to your problem.
 
-Remember, diagnosing a CephPGsDamaged alert can be complex and time-consuming. If you're not able to resolve the issue yourself, consider reaching out to the Ceph community or a professional support provider for help.
+Remember, diagnosing a CephPGsDamaged alert can be complex and time-consuming. If you cannot resolve the issue yourself, contact the Ceph community or a professional support provider for help.
 
 ## Mitigation
 
@@ -68,13 +68,13 @@ Repair Damaged PGs: Once you've identified the damaged PGs, you can attempt to r
 ceph pg repair <pg-id>
 ```
 
-This command instructs Ceph to try to repair the PG by checking the objects in the PG against their checksums and fixing any mismatches.
+This command instructs Ceph to try to repair the PG by checking the objects in the PG against their checksums and repairing any mismatches.
 
 Monitor the Repair Process: After starting the repair process, monitor the Ceph cluster's health using the ceph health command. If the repair is successful, the CephPGsDamaged alert should eventually clear.
 
-Check Hardware and Network: If the repair process doesn't resolve the issue, check the health of the disks and the network on the OSD hosts. Replace any failed disks and fix any network issues.
+Check Hardware and Network: If the repair process doesn't resolve the issue, check the health of the disks and the network on the OSD hosts. Replace any failed disks and repair any network issues.
 
-Seek Professional Help: If you're unable to resolve the issue yourself, consider reaching out to the Ceph community or a professional support provider for help.
+Seek Professional Help: If you cannot resolve the issue yourself, contact the Ceph community or a professional support provider for help.
 
 Please note that the ceph pg repair command should be used with caution. It can cause data loss if used improperly. Always make sure you have up-to-date backups before attempting to repair a damaged PG.
 

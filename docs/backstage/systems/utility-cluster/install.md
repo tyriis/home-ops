@@ -57,9 +57,9 @@ Then `kubectl --context readonly@utility get nodes`.
 
 ## After join
 
-- Record wwIDs + MAC in the disk inventory / this page; reserve the DHCP
+- Record wwIDs + MAC in the disk inventory / this page. Reserve the DHCP
   address.
 - Regenerate the client config:
   `task talos:talosconfig cluster=utility nodes="192.168.100.31 <new-ip>"`
   (requires the sops identity — run from an admin shell).
-- Verify: see the probe table in the [overview](index.md).
+- Confirm: see the probe table in the [overview](index.md).

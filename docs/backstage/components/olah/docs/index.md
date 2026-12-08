@@ -21,7 +21,7 @@ The first doco-cd component of the NAS system — a native docker-compose servic
 - Host: `nas.techtales.io`, plain HTTP on port 8090
 - Cache dataset: ZFS `tank/olah` (`recordsize=1M`, `atime=off`, quota 5T) mounted at `/data/repos`
 - Cache policy: `cache-size-limit=4TB` (stays below the ZFS quota), `LARGE_FIRST` eviction, compression off (ZFS lz4)
-- Image: `xiahan2019/olah:0.5.1` digest-pinned; Renovate bumps ride the `docker/` flow
+- Image: `xiahan2019/olah:0.5.1` digest-pinned. Renovate bumps ride the `docker/` flow
 
 The container is hardened: non-root `3002:3002`, `cap_drop: [ALL]`, `no-new-privileges`, read-only rootfs — the only writable locations are the
 cache dataset mount and tmpfs for logs. Single-instance by design: olah refuses multiple writers over one cache dataset.
@@ -39,7 +39,7 @@ Acceptance test: `hf download <repo>` twice — the second run must complete at 
 ## cache management
 
 Eviction is size-driven (hourly janitor at `cache-size-limit`), and there is **no purge API** in olah v0.5.x — targeted deletion is done by
-removing directories on the NAS. This is safe while olah is running (reads degrade to a normal cache miss; no restart needed):
+removing directories on the NAS. This is safe while olah is running (reads degrade to a normal cache miss. No restart needed):
 
 ```bash
 R=/mnt/tank/olah

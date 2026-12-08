@@ -36,11 +36,11 @@ in play.
 
 | Key             | Value                                                        | Why                                                                                 |
 | --------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `TS_AUTHKEY`    | single-use, non-ephemeral key                                | registration only; never consumed once state exists                                 |
+| `TS_AUTHKEY`    | single-use, non-ephemeral key                                | registration only. Never consumed once state exists                                 |
 | `TS_AUTH_ONCE`  | `true`                                                       | do not re-auth or overwrite prefs on restart                                        |
 | `TS_ACCEPT_DNS` | `true`                                                       | MagicDNS plus the split-DNS routes for `techtales.io` and friends                   |
 | `TS_USERSPACE`  | `false`                                                      | kernel mode over `/dev/net/tun`                                                     |
-| `TS_EXTRA_ARGS` | `--advertise-exit-node --accept-routes --advertise-routes=…` | gateway role; `--accept-routes` makes the LAN subnets reachable from the NAS itself |
+| `TS_EXTRA_ARGS` | `--advertise-exit-node --accept-routes --advertise-routes=…` | gateway role. `--accept-routes` makes the LAN subnets reachable from the NAS itself |
 
 The shared compose loads `env_file: ${SOPS_ENV_FILE:-sops.env}` only. A value placed in `.env` never reaches the container. Routing flags and the authkey must stay in `sops.env`.
 
@@ -69,7 +69,7 @@ docker run --rm \
   alpine sh -c 'cp -a /src/. /dst/ && ls -l /dst'
 ```
 
-`tailscaled.state` in the listing is the proof. The source is only read, so the old stack still starts with the same identity while it remains installed — as a fallback that has to stay stopped whenever the new stack runs.
+`tailscaled.state` in the listing is the proof. The source is only read, so the old stack still starts with the same identity. It remains installed as a fallback. The fallback must stay stopped whenever the new stack runs.
 
 ## adding a host
 

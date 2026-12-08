@@ -27,5 +27,5 @@ deployed via doco-cd from `docker/synology/victoria-logs-collector`.
   `packages/*.log`) and container `*-json.log` files.
 - Authenticates with the vmauth `synology` unit token (`VL_TOKEN` in `sops.env`).
 - Synology's Container Manager defaults to the `db` logging driver (SQLite,
-  not shippable); services we ship set `logging: driver: json-file` in their
+  not shippable). Services we ship set `logging: driver: json-file` in their
   compose files so their stdout lands in `*-json.log`.

@@ -69,7 +69,7 @@ fall back to an older, intact snapshot.
 mc ls <ALIAS>/
 ```
 
-### Step 2: Check the restore error in the application logs
+### Step 2: Verify the restore error in the application logs
 
 ```bash
 kubectl logs <pod-name> -c litestream-restore --tail=50
@@ -99,7 +99,7 @@ position. A gap appears as a "non-contiguous ltx files" error here.
 ## Diagnostic Commands
 
 - **Full bucket listing**: `mc ls <ALIAS>/<BUCKET>/<DB-PATH>/ --recursive`
-- **File timestamps** (check whether the S3 chain is still advancing):
+- **File timestamps** (verify whether the S3 chain is still advancing):
 
   ```bash
   mc ls <ALIAS>/<BUCKET>/<DB-PATH>/0000/ | sort
@@ -108,7 +108,7 @@ position. A gap appears as a "non-contiguous ltx files" error here.
   If the newest file timestamps are stale (e.g. weeks old), the sidecar has
   stopped replicating — see [Failure Mode B](#failure-mode-b--divergent-lineage--sidecar-stopped-replicating).
 
-- **Check the live DB's replicated position** (`_litestream_seq`):
+- **Verify the live DB's replicated position** (`_litestream_seq`):
 
   ```bash
   kubectl exec <pod> -n <namespace> -c app -- \
@@ -121,7 +121,7 @@ position. A gap appears as a "non-contiguous ltx files" error here.
 
 - **Common cause (Failure Mode A)**: A WAL snapshot upload was interrupted
   (pod killed, network blip, OOM) while Litestream was writing the LTX file
-  covering the missing position. Check for pod OOMs around the gap time:
+  covering the missing position. Look for pod OOMs around the gap time:
 
   ```bash
   kubectl top pod <pod-name> -n <namespace> 2>/dev/null
@@ -162,7 +162,7 @@ like:
 cannot calc restore plan: non-contiguous ltx files: have up to <POS> but next file starts at <POS>
 ```
 
-#### Step 1: Confirm the replica is intact
+#### Step 1: Verify the replica is intact
 
 Run a dry-run restore to see the exact plan and where the gap is:
 
@@ -170,7 +170,7 @@ Run a dry-run restore to see the exact plan and where the gap is:
 litestream restore -dry-run -config /etc/litestream.yml /app/data/pocket-id.db
 ```
 
-Confirm the S3 chain is still advancing (new files appear in `0000/` over
+Verify the S3 chain is still advancing (new files appear in `0000/` over
 time). If the chain is **stale**, this is really Failure Mode B — skip to that
 section.
 
@@ -188,7 +188,7 @@ litestream reset -dry-run -config /etc/litestream.yml /app/data/pocket-id.db
 litestream reset -config /etc/litestream.yml /app/data/pocket-id.db
 ```
 
-This removes local LTX files from the metadata directory, forcing Litestream to
+This deletes local LTX files from the metadata directory, forcing Litestream to
 create a fresh snapshot on the next sync. The database file itself is not
 modified.
 
@@ -279,7 +279,7 @@ litestream restore -dry-run -config /etc/litestream.yml /app/data/pocket-id.db
 
 #### Step 5: Verify the data is actually in the bucket
 
-Restore to a scratch file and check for the injected data:
+Restore to a scratch file and look for the injected data:
 
 ```bash
 litestream restore -config /etc/litestream.yml -o /tmp/verify.db /app/data/pocket-id.db
@@ -302,7 +302,7 @@ sqlite3 /tmp/verify.db "SELECT ... FROM <table> WHERE <condition>;"
   sidecar so a silent stop is caught immediately.
 - **Monitor `_litestream_seq` divergence.** Alert if the live DB's replicated
   position falls behind the S3 chain max.
-- Increase Litestream health checks and resource limits to prevent OOM-killed
+- Increase Litestream health probes and resource limits to prevent OOM-killed
   uploads.
 - Consider a disk-backed (PVC) copy of the DB in addition to the emptyDir, so a
   pod restart does not wipe the only live copy.

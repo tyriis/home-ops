@@ -28,7 +28,7 @@ serial selector silently never matches. See [install notes](install.md).
 - util02: target for Forgejo (+ Postgres), Opengist, and the observability
   stack — planned, not migrated yet.
 - Migration gate: the data-bearing move (Forgejo databases) is the only step
-  gated on a fresh volsync backup; observability and Harbor re-provision empty.
+  gated on a fresh volsync backup. Observability and Harbor re-provision empty.
 
 ## Verify live state
 

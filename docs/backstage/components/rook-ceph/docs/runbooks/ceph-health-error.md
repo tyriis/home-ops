@@ -10,7 +10,7 @@ One or more Object Storage Daemons (OSDs) are down.
 The cluster is running low on storage space.
 There are too many Placement Groups (PGs) in a degraded or inconsistent state.
 There are network issues preventing the OSDs from communicating with each other.
-When you see this alert, it's important to investigate and resolve the issue as soon as possible to prevent data loss or further degradation of the cluster's health.
+When you see this alert, investigate and resolve the issue quickly. Delay can cause data loss or further degradation of the cluster's health.
 You can use the `ceph health detail` command to get more information about the issues affecting the cluster's health.
 
 ## Impact
@@ -24,7 +24,7 @@ Data Unavailability: Even if no data is lost, the issues causing the `CephHealth
 For example, if there are network issues preventing the OSDs from communicating, clients may not be able to access their data.
 
 Reduced Performance: The issues causing the `CephHealthError` alert could degrade the performance of the Ceph cluster.
-For example, if the cluster is running low on storage space, it may have to spend more resources on data management, which could slow down data access.
+For example, low storage space forces the cluster to spend more resources on data management. This can slow down data access.
 
 Increased Risk: The `CephHealthError` alert indicates that the Ceph cluster is in a vulnerable state. If additional issues occur before the current issues are resolved, the impact could be even greater.
 

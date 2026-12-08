@@ -69,7 +69,7 @@ Rule: never leave a disabled seal block in the config. Remove the old seal
 block completely once a migration is done.
 
 Evidence from the last migration: the startup log said `entering seal
-migration mode; Vault will not automatically unseal even if using an
+migration mode. Vault will not automatically unseal even if using an
 autoseal`. Removing the old block fixed the auto-unseal.
 
 ## Pitfall: pod starts sealed

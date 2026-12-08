@@ -19,7 +19,7 @@ Per-disk health records live in the disk inventory (`home-ops-inventory` repo:
   log empty (proven host-side), ~159 TBW, lifetime max temp 32 °C. Only risk is age.
 - **sdb `ZDH2RGZG` — WATCH.** 16 reallocated / 15 reported-uncorrect — but all 15
   error-log records date to POH 4,855–4,856, the disk's first ~202 days. Static for
-  ~8.2 years. Acceptable as one side of a RAID1; not a sole-drive target.
+  ~8.2 years. Acceptable as one side of a RAID1. Not a sole-drive target.
 - **Pair plan:** same batch, 76.4k h each — replace both proactively, not reactively.
 
 ## Monitoring notes
@@ -29,7 +29,7 @@ Per-disk health records live in the disk inventory (`home-ops-inventory` repo:
   **not** new damage. The newness check is that
   `smartctl_device_error_log_count{host="synology"}` stays flat at 15, and it has.
 - Self-test history on **both** bays stopped at ~48.7k POH — the old DSM
-  scheduler had been dead ~3.2 years; replaced as below.
+  scheduler had been dead ~3.2 years. Replaced as below.
 
 ## SMART self-test schedule
 
@@ -53,10 +53,10 @@ Note: DSM stores this task in the host, not in this repository — the repo
 is the only system of record for it. If the NAS is rebuilt, recreate it.
 
 Manual run 2026-11-15 (DSM UI, both bays): fresh `Short offline — Completed
-without error` rows at 76,395 h (sda) and 76,386 h (sdb); first scheduled
+without error` rows at 76,395 h (sda) and 76,386 h (sdb). First scheduled
 04:00 run still to be observed.
 
-## Verify live state
+## Check live state
 
 | What                     | Probe                                                          | Expected                                                                                                                                   |
 | ------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |

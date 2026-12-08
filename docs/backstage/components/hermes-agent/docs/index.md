@@ -31,8 +31,8 @@ shadow `auth.json` while `hermes auth …` run on the gateway side edited `/opt/
 cleanup never took effect. Symptom: a removed provider keeps showing in the WebUI model picker.
 
 That directory still exists on volumes created before the fix, but it is now **orphaned residue** — nothing
-writes to it once `HERMES_HOME` is set, its `.env` is 0 bytes, it needs no migration, and it is safe to delete
-(~13 MB). It is **not** the cause of a stale model picker on current versions; use the cache procedure below.
+writes to it once `HERMES_HOME` is set, its `.env` is 0 bytes, it needs no migration, and it is safe to remove
+(~13 MB). It is **not** the cause of a stale model picker on current versions. Use the cache procedure below.
 
 If `HERMES_HOME` is ever missing again, the shadow profile comes back and this is how to spot it:
 
@@ -49,10 +49,10 @@ Wipe in order (shell into the relevant container):
 1. Remove the credential pool entry on the gateway side: `hermes auth list` then `hermes auth remove <provider> <index>` (index required, from the list). This also suppresses env-var re-seeding for that provider.
 2. Frontend cache: `rm /opt/data/webui/models_cache.json` (webui container).
 3. Gateway model-discovery cache: `rm /opt/data/provider_models_cache.json`.
-4. Bounce the pod — a running process may hold a stale cache in memory and rewrite deleted files: `kubectl rollout restart deployment/hermes-agent-tyriis -n hermes-agent`
-5. Hard-reload the picker page; caches rebuild lazily on next picker request.
+4. Bounce the pod — a running process may hold a stale cache in memory and rewrite removed files: `kubectl rollout restart deployment/hermes-agent-tyriis -n hermes-agent`
+5. Hard-reload the picker page. Caches rebuild lazily on next picker request.
 
-Caches are safe to delete: they regenerate. If a deleted cache reappears with old content, an uncleaned source is
+Caches are safe to remove: they regenerate. If a removed cache reappears with old content, an uncleaned source is
 still feeding it — with `HERMES_HOME` set (as it should be) that is no longer the shadow `auth.json`, so check the
 credential pool and the provider's own cache.
 
@@ -64,7 +64,7 @@ container can read or modify it.
 
 Volumes created while the WebUI still ran as root contain root-owned leftovers. The `init-fix-ownership`
 initContainer runs on every start and chowns **only root-owned entries** under `/opt/data` (top two levels,
-`lost+found` excluded) — it never recursively chowns the whole PVC, so gateway data that is already correct is
+`lost+found` excluded) — it never recursively chowns the whole PVC, so gateway data that is already fixed is
 never traversed, and it is a no-op once the tree is clean.
 
 Manual file surgery under `/opt/data` can now be done from either container.
@@ -72,15 +72,15 @@ Manual file surgery under `/opt/data` can now be done from either container.
 ## agent image upgrades
 
 The WebUI's virtualenv (`/opt/data/webui-venv`) is rebuilt whenever the agent source or the WebUI requirements
-change: `init-agent-src` stamps the agent image's build time (`stat -c %Y /opt/hermes`) into
+modify: `init-agent-src` stamps the agent image's build time (`stat -c %Y /opt/hermes`) into
 `/tmp/agent-src/.source-rev`, and the WebUI compares that plus the mtime of `/apptoo/requirements.txt` against
 `$VENV/.build-rev`. Both files are stamped at image build time and are not copied at runtime, so they are stable
-fingerprints. `requirements.txt` is used rather than `README.md` or `uv.lock` on purpose: it changes only when the
+fingerprints. `requirements.txt` is used rather than `README.md` or `uv.lock` on purpose: it modifies only when the
 venv actually needs rebuilding, so unrelated image rebuilds don't trigger a needless multi-minute reinstall.
 Previously the venv was built only when the directory was missing, so a `ghcr.io/tyriis/hermes-agent` bump never
 reached the WebUI's Python environment.
 
-Trade-off: a rebuild deletes and recreates the venv, so a failed `uv pip install` (registry or network trouble)
+Trade-off: a rebuild removes and recreates the venv, so a failed `uv pip install` (registry or network trouble)
 CrashLoops the WebUI instead of booting with a stale-but-working venv. That matches first-boot behaviour, and the
 image tags are pinned by digest, so it should be rare.
 
@@ -90,7 +90,7 @@ that the build dies with `error: Cannot update time stamp of directory 'hermes_a
 CrashLoops. Upstream hits the same trap and stages into a writable `/app` for the same reason.
 
 The WebUI `startup` probe is deliberately generous (`periodSeconds: 10`, `failureThreshold: 60`, ~10 min). Because
-the rebuild runs in the foreground before the server starts, and deletes the venv first, a probe timeout would kill
+the rebuild runs in the foreground before the server starts, and removes the venv first, a probe timeout would kill
 the build halfway and loop on it rather than recovering.
 
 The WebUI memory limit is `320Mi`, raised from `256Mi` after the rebuild was OOMKilled at 256 Mi (exit 137, ~53 s
@@ -113,7 +113,7 @@ Only the braced form is affected: `$VAR`, `$(command)`, `$1` and `$@` are all le
 should appear in this file are the real placeholders (`${APP}`, `${AGENT_NAME}`). Note that `$$` collapses to `$`,
 so a shell PID must be written `$$$$` if it is ever needed.
 
-Verify any edit before merging — this reproduces the cluster's build locally:
+Check any edit before merging — this reproduces the cluster's build locally:
 
 ```shell
 flux build kustomization hermes-agent-tyriis \
@@ -127,7 +127,7 @@ flux build kustomization hermes-agent-tyriis \
 ## approvals
 
 - `api_server` sessions (and thus gateway-backed WebUI chat on current agent versions) are classified
-  **unattended**: no interactive prompt; `approvals.unattended_mode` decides — `deny` (default) blocks flagged
+  **unattended**: no interactive prompt. `approvals.unattended_mode` decides — `deny` (default) blocks flagged
   commands instantly, `approve` auto-allows. Do not flip to `approve` without a deliberate trust decision.
-- Approval cards in the WebUI ride the Runs API (see env var above) and additionally require agent-side support (upstream `NousResearch/hermes-agent` approvals PR); on agent <= v2026.9.14 the gate denies before emitting a pending request.
+- Approval cards in the WebUI ride the Runs API (see env var above) and additionally require agent-side support (upstream `NousResearch/hermes-agent` approvals PR). On agent <= v2026.9.14 the gate denies before emitting a pending request.
 - Interactive approve/deny round-trips currently work on messaging surfaces (Discord) and CLI.
