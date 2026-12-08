@@ -32,7 +32,7 @@ talosctl upgrade --nodes 192.168.1.53 \
 talosctl -n 192.168.1.53 reset --graceful=false --reboot --system-labels-to-wipe=EPHEMERAL
 ```
 
-when upgrading from 1.7.1 to 1.7.2 network connectivity was not established after reset, a hard power cycle was required
+when upgrading from 1.7.1 to 1.7.2 network connectivity did not establish after reset, you needed a hard power cycle
 
 2. assure everything is working again
 

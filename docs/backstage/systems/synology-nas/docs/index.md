@@ -17,7 +17,7 @@ The `synology` system is a Synology DS218+ NAS running DSM.
 
 ## Log shipping
 
-Host and container logs are shipped to the central VictoriaLogs platform
+The stack ships host and container logs to the central VictoriaLogs platform
 (`https://logs.techtales.io`) by a `victoria-logs-collector` (vlagent) stack
 deployed via doco-cd from `docker/synology/victoria-logs-collector`.
 

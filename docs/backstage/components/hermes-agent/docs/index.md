@@ -12,7 +12,7 @@ Hermes Agent gateway + community WebUI frontend. Two containers in one pod, shar
 - WebUI chat is gateway-backed: `HERMES_WEBUI_CHAT_BACKEND=gateway` -> `http://localhost:8642`. Auth reuses the shared secret's `API_SERVER_KEY` via `envFrom` fallback (no `HERMES_WEBUI_GATEWAY_API_KEY` set — do not add one).
 - `HERMES_WEBUI_GATEWAY_USE_RUNS_API=true` opts the WebUI into the Runs API transport — required for tool-approval cards in the WebUI.
 
-## critical: HERMES_HOME on BOTH containers — and the home is shared on purpose
+## critical: HERMES_HOME on BOTH containers — and we share the home on purpose
 
 Both containers MUST set `HERMES_HOME: /opt/data`, and that home is **intentionally shared**. The WebUI reads
 the gateway's `state.db` / `sessions/` from it, and that is precisely what makes gateway activity — for example
@@ -31,7 +31,7 @@ shadow `auth.json` while `hermes auth …` run on the gateway side edited `/opt/
 cleanup never took effect. Symptom: a removed provider keeps showing in the WebUI model picker.
 
 That directory still exists on volumes created before the fix, but it is now **orphaned residue** — nothing
-writes to it once `HERMES_HOME` is set, its `.env` is 0 bytes, it needs no migration, and it is safe to remove
+writes to it once you set `HERMES_HOME`, its `.env` is 0 bytes, it needs no migration, and you can remove it safely
 (~13 MB). It is **not** the cause of a stale model picker on current versions. Use the cache procedure below.
 
 If `HERMES_HOME` is ever missing again, the shadow profile comes back and this is how to spot it:
@@ -74,15 +74,15 @@ Manual file surgery under `/opt/data` can now be done from either container.
 The WebUI's virtualenv (`/opt/data/webui-venv`) is rebuilt whenever the agent source or the WebUI requirements
 modify: `init-agent-src` stamps the agent image's build time (`stat -c %Y /opt/hermes`) into
 `/tmp/agent-src/.source-rev`, and the WebUI compares that plus the mtime of `/apptoo/requirements.txt` against
-`$VENV/.build-rev`. Both files are stamped at image build time and are not copied at runtime, so they are stable
-fingerprints. `requirements.txt` is used rather than `README.md` or `uv.lock` on purpose: it modifies only when the
+`$VENV/.build-rev`. The image build stamps both files and does not copy them at runtime, so they stay stable
+fingerprints. We use `requirements.txt` rather than `README.md` or `uv.lock` on purpose: it modifies only when the
 venv actually needs rebuilding, so unrelated image rebuilds don't trigger a needless multi-minute reinstall.
-Previously the venv was built only when the directory was missing, so a `ghcr.io/tyriis/hermes-agent` bump never
+Previously the build created the venv only when the directory was missing, so a `ghcr.io/tyriis/hermes-agent` bump never
 reached the WebUI's Python environment.
 
 Trade-off: a rebuild removes and recreates the venv, so a failed `uv pip install` (registry or network trouble)
 CrashLoops the WebUI instead of booting with a stale-but-working venv. That matches first-boot behaviour, and the
-image tags are pinned by digest, so it should be rare.
+we pin image tags by digest, so it should be rare.
 
 The staged agent source must be **writable by uid 10000**: `setuptools` writes `hermes_agent.egg-info` into the
 source tree while building the wheel, so `init-agent-src` ends with `chown -R 10000:10000 /tmp/agent-src`. Without
@@ -93,8 +93,8 @@ The WebUI `startup` probe is deliberately generous (`periodSeconds: 10`, `failur
 the rebuild runs in the foreground before the server starts, and removes the venv first, a probe timeout would kill
 the build halfway and loop on it rather than recovering.
 
-The WebUI memory limit is `320Mi`, raised from `256Mi` after the rebuild was OOMKilled at 256 Mi (exit 137, ~53 s
-in). A completed rebuild has been observed to fit within 256 Mi, so this is headroom for the install spike rather
+The WebUI memory limit is `320Mi`, raised from `256Mi` after the OOM killer stopped the rebuild at 256 Mi (exit 137, ~53 s
+in). A completed rebuild fits within 256 Mi, so this is headroom for the install spike rather
 than a new steady-state requirement — if OOMKills recur, raise it further rather than suspecting the rebuild.
 
 ## editing this manifest: keep shell variables unbraced
@@ -109,7 +109,7 @@ HelmRelease:
 post build failed for 'HelmRelease...': envsubst error: variable substitution failed: variable not set (strict mode): "REV"
 ```
 
-Only the braced form is affected: `$VAR`, `$(command)`, `$1` and `$@` are all left alone. The only `${...}` that
+Only the braced form triggers this: `$VAR`, `$(command)`, `$1` and `$@` stay untouched. The only `${...}` that
 should appear in this file are the real placeholders (`${APP}`, `${AGENT_NAME}`). Note that `$$` collapses to `$`,
 so a shell PID must be written `$$$$` if it is ever needed.
 
@@ -122,11 +122,11 @@ flux build kustomization hermes-agent-tyriis \
   --strict-substitute --dry-run
 ```
 
-`--strict-substitute` is required: without it the CLI substitutes empty strings and the corruption is invisible.
+You must pass `--strict-substitute`: without it the CLI substitutes empty strings and the corruption stays invisible.
 
 ## approvals
 
-- `api_server` sessions (and thus gateway-backed WebUI chat on current agent versions) are classified
+- The gateway classifies `api_server` sessions (and thus gateway-backed WebUI chat on current agent versions) as
   **unattended**: no interactive prompt. `approvals.unattended_mode` decides — `deny` (default) blocks flagged
   commands instantly, `approve` auto-allows. Do not flip to `approve` without a deliberate trust decision.
 - Approval cards in the WebUI ride the Runs API (see env var above) and additionally require agent-side support (upstream `NousResearch/hermes-agent` approvals PR). On agent <= v2026.9.14 the gate denies before emitting a pending request.

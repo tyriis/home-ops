@@ -20,12 +20,12 @@ any Kubernetes cluster.
 
 - Image: the pinned tag is in `docker/deploy/hindsight/compose.yaml`. Renovate updates the digest-pinned tag.
   The full image includes its own PostgreSQL under `/home/hindsight/.pg0`. The named volume `hindsight_data` stores that data.
-  `shm_size: 1g` is required.
+  You must set `shm_size: 1g`.
 - Ports are **loopback-only** on both hosts: API `:8888`, control-plane UI `:9999` (`HOST_BIND=127.0.0.1`). Only local
-  agents talk to each instance. Neither is published through Traefik.
+  agents talk to each instance. Traefik exposes neither.
 - Hardened: fixed uid/gid `1000`, `no-new-privileges`, `cap_drop: ALL`, `read_only` rootfs + tmpfs scratch.
 - `stop_grace_period: 75s` gives in-flight tasks time to end cleanly. A hard kill leaves tasks in `processing`. See `HINDSIGHT_API_WORKER_ID`.
-- Embeddings and the reranker run **locally on CPU**, in-process, with image defaults on both hosts. No API key is needed.
+- Embeddings and the reranker run **locally on CPU**, in-process, with image defaults on both hosts. You need no API key.
 - The LLM is remote. The `HINDSIGHT_API_LLM_*` variables select the new-api gateway at `techtales.ai/v1`. Per-bank gateway
   limits and cost attribution apply when `HINDSIGHT_API_LLM_SEND_BANK_AS_USER` is `true`.
 - Secrets come from each stack's `sops.env` (tenant key, LLM key), encrypted to that host's age recipient. Everything
@@ -91,7 +91,7 @@ In the host column, `template` means the host sets no value. `per host` means ea
 - **Queue latency or gateway rate limits:** adapt `HINDSIGHT_API_LLM_MAX_CONCURRENT`. Increase it only if the gateway has headroom. Decrease it for rate limits.
 - **Nightly drain blocked by a task stuck in `processing`:** adapt `HINDSIGHT_API_WORKER_ID`. Keep it stable and unique per live replica. A new id cannot reclaim tasks left in `processing` after a hard kill.
 - **`pending_consolidation` grows:** check the nightly drain job first. Set `HINDSIGHT_API_ENABLE_AUTO_CONSOLIDATION=true` only if daytime consolidation is acceptable.
-- **Startup fails:** `HINDSIGHT_API_WORKER_CONSOLIDATION_RESERVED_SLOTS` is greater than `HINDSIGHT_API_WORKER_MAX_SLOTS`. If both are equal, retains stall, because no slot is left for them.
+- **Startup fails:** `HINDSIGHT_API_WORKER_CONSOLIDATION_RESERVED_SLOTS` exceeds `HINDSIGHT_API_WORKER_MAX_SLOTS`. If both are equal, retains stall, because no slot remains for them.
 
 ## consolidation / nightly drain
 
@@ -114,7 +114,7 @@ sops docker/agentix/hindsight/sops.env           # or: SOPS_AGE_KEY_FILE=<agenti
   `~/.hindsight/coding-agent.json`).
 - `HINDSIGHT_CP_ACCESS_KEY` / `HINDSIGHT_CP_DATAPLANE_API_KEY` — generated control-plane credentials for `:9999`.
 - `HINDSIGHT_API_LLM_API_KEY` — `REPLACE_ME`: **replace with a real new-api gateway token before the first retain**, or
-  every extraction call answers 401 (a token is created in the gateway UI, `techtales.ai`).
+  every extraction call answers 401 (you create a token in the gateway UI, `techtales.ai`).
 
 Then let doco-cd pick up `docker/.doco-cd.agentix.yaml` (poll, 180s), or start it by hand:
 `docker compose --project-directory docker/agentix/hindsight up -d`. Client side, the coding-agent plugin on agentix

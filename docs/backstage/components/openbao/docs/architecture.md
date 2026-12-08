@@ -31,7 +31,7 @@ to the Kubernetes Secret key `key`.
 - ESO reads the key with a dedicated Google service account. The account has
   `roles/secretmanager.secretAccessor` on the one secret. It has no other
   access.
-- The service account JSON is stored in the repository with SOPS. Flux
+- SOPS stores the service account JSON in the repository. Flux
   decrypts it in-cluster. The `external-secrets-stores` Kustomization carries
   the label `sops.flux.home.arpa/enabled: "true"` for this.
 - The static key never lives in the repository. Only the operator uploads a

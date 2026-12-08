@@ -17,7 +17,7 @@ main cluster must not own: registry, identity, secrets, git.
 | util01 | Intel NUC7i7DNHE (i7-8650U, 32 GB)        | control-plane | 192.168.100.31                                 | 500 GB SSD (system)          | planned: 500 GB EVO as `data` user volume                            |
 | util02 | IceWhale ZimaBlade (Celeron N3450, 16 GB) | worker        | 192.168.100.32 (DHCP, MAC `00:e0:4c:2a:16:54`) | 480 GB Kingston SA400S37480G | 500 GB Samsung 870 EVO — Talos user volume `data` at `/var/mnt/data` |
 
-Both util02 disks are pinned by **wwID**, not serial (`talos/utility/patches/
+Talos pins both util02 disks by **wwID**, not serial (`talos/utility/patches/
 util02.patch.yaml`): this board exposes no `disk.serial` attribute, and a
 serial selector silently never matches. See [install notes](install.md).
 

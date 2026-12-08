@@ -2,7 +2,7 @@
 
 ## Overview
 
-A backup that has never been restored is an assumption, not a backup. This runbook is the periodic
+A backup that you never restore is an assumption, not a backup. This runbook is the periodic
 **restore drill** for the CNPG clusters: it boots a throwaway, isolated cluster from the production
 backup objects and proves both that the data is structurally the same database and that it contains
 the expected rows.
@@ -10,14 +10,14 @@ the expected rows.
 The drill exists because of [issue #10706](https://github.com/tyriis/home-ops/issues/10706), where
 backups silently failed for roughly 11 months:
 
-- There was no bucket-level `s3:ListBucket` for the `cnpg` users, so writes passed but listings were denied.
+- There was no bucket-level `s3:ListBucket` for the `cnpg` users, so writes passed but S3 denied listings.
 - A trailing slash in one `destinationPath` made barman send a double-slash prefix (`kube-lab//`) that
   MinIO rejects.
 
 `postgres17` had no completed backup from 2025-10-17 until the fix, and `immich-db` never completed.
-Both were fixed and backups resumed. The outstanding acceptance item — "an unverified backup is no
+We fixed both and backups resumed. The outstanding acceptance item — "an unverified backup is no
 backup" — is satisfied by running this drill. Treat a successful drill as the restoration acceptance
-criterion for CNPG: it is not complete until a restore has been exercised and checked.
+criterion for CNPG: it is not complete until you exercise and check a restore.
 
 **Owner:** Platform / SRE Team
 
@@ -40,7 +40,7 @@ criterion for CNPG: it is not complete until a restore has been exercised and ch
 
 ## The drill manifests
 
-The drill manifests were created alongside this runbook and are **manual-apply only**. They are
+This runbook ships the drill manifests alongside it, and they are **manual-apply only**. They are
 deliberately **not** referenced by any `kustomization.yaml`, so Flux never applies them. Each one
 bootstraps a new `Cluster` from the production backup via `spec.bootstrap.recovery.source` and an
 `externalClusters[]` entry using the barman plugin.
@@ -81,8 +81,8 @@ kubectl apply -f kubernetes/main/apps/media/immich/database/restore-check.yaml
 kubectl cnpg status immich-db-restore -n media
 ```
 
-The restore is complete when the cluster reports **Cluster in healthy state** and has been promoted
-(no longer in recovery). First bootstrap can take a while as the base backup is downloaded and WAL is
+The restore is complete when the cluster reports **Cluster in healthy state** and CNPG promotes it
+(no longer in recovery). First bootstrap can take a while as the pod downloads the base backup and replays WAL
 replayed.
 
 ### 4. Check the content

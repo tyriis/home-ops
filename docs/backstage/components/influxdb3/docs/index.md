@@ -35,7 +35,7 @@ only.
 Two hand-run prerequisites, neither of them GitOps: the restic repository (a dedicated MinIO user in
 `terraform-minio`, plus its OpenBao entry) and the `apiv3_...` admin token generated offline with
 `openssl rand -base64 32`. Both land in the OpenBao entries above. Once the pod is up, the database
-and its two database-scoped tokens are created inside the pod:
+and the pod creates its two database-scoped tokens:
 
 ```sh
 ADMIN=$(kubectl -n influxdb exec deploy/influxdb3 -- cat /etc/influxdb3/admin-token.json | jq -r .token)
@@ -50,13 +50,13 @@ kubectl -n influxdb exec deploy/influxdb3 -- \
   influxdb3 create token --permission "db:home_assistant:write" --name home-assistant --token "$ADMIN"
 ```
 
-A token string is printed once, at creation, and cannot be read back — `influxdb3 show tokens` lists
+The CLI prints a token string once, at creation, and you cannot read it back — `influxdb3 show tokens` lists
 a truncated hash, never the value. Keep both in OpenBao: `READ_TOKEN` for Grafana and `WRITE_TOKEN`
 for Home Assistant. Two consumers read `READ_TOKEN`: the app's own `ExternalSecret`, and
 `influxdb3-grafana-token` in the Grafana app, which feeds the `influxdb` datasource. Rotating it is
 one `bao kv patch` plus an ESO refresh on both sides.
 
-The token is read from the mounted `admin-token.json`. The Secret carries no `ADMIN_TOKEN` key.
+The app reads the token from the mounted `admin-token.json`. The Secret carries no `ADMIN_TOKEN` key.
 
 The license check is a first-boot step: InfluxData mails the verification link to `LICENSE_EMAIL`
 once the pod is running, and clicking it produces a license bound to the cluster id and that
@@ -74,12 +74,12 @@ off. The recorder keeps writing as before. Entity allow/deny lists come later.
 
 `home_assistant` is the database, not the table: with HA's default `measurement_attr:
 unit_of_measurement` the measurement becomes the unit (`°C`, `%`, `W`) or the entity id where there
-is no unit, and each row is tagged with the `entity_id` in `object_id` form. Queries below use a
+is no unit, and the query tags each row with the `entity_id` in `object_id` form. Queries below use a
 `<measurement>` placeholder for that reason.
 
 ## Grafana
 
-The `influxdb` datasource is provisioned from GitOps with `version: SQL` and `insecureGrpc: true`:
+GitOps provisions the `influxdb` datasource with `version: SQL` and `insecureGrpc: true`:
 SQL runs over FlightSQL (gRPC), so the plain-HTTP in-cluster URL fails its handshake without that
 flag. The dashboard "Home Assistant (InfluxDB 3)" ships beside it from
 `kubernetes/main/apps/observability/grafana/observability/`, picking the table from a `measurement`
@@ -134,15 +134,15 @@ re-created.
 The `influxdb3-data` PVC comes from the `volsync` component, not from this app: the component builds
 the claim, its restic `ReplicationSource` and the restore `ReplicationDestination`. The schedule is
 overridden in the app's `kustomization.yaml` to a daily 03:30 run, because the component's default
-(minute 0 of every even hour) collides with the fleet-wide volsync slot. Because the claim is created
+(minute 0 of every even hour) collides with the fleet-wide volsync slot. Because the job creates the claim
 against the `ReplicationDestination`, a restore recycles the claim rather than writing into the
 running volume. The app README carries the step-by-step.
 
 The restic repository is `s3:https://s3.techtales.io/volsync/main/influxdb/influxdb3-data` — the
 shared `volsync` bucket with a prefix unique to this claim. The mover initialises it on the first
-backup, so nothing is created by hand.
+backup, so nothing needs hand creation.
 
 The volume is the source of truth, so the nightly snapshot is a full backup rather than a copy of
 scratch space: it captures WAL, Parquet and catalogue at one instant, and the WAL replays on start.
-Data written after the snapshot is lost, and the snapshot is taken through a Ceph volume snapshot, so
+Data written after the snapshot is lost, and the job takes the snapshot through a Ceph volume snapshot, so
 the restored directory is consistent as of that moment.

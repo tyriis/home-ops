@@ -18,9 +18,9 @@ Its primary mission is to host applications for managing a modern smart home. Th
 
 The `main-cluster` operates on three MS-01 nodes, a decision influenced by the preferences of the [kubernetes@home community](https://discord.com/invite/k8s-at-home) and the imperative consideration of minimizing 24/7 power consumption. This choice strikes a balance between computing power to handle resource-intensive tasks and the desire to keep energy expenses in check.
 
-Within the `main-cluster`, a storage infrastructure is provided by a [Rook-Ceph cluster](https://rook.io/) comprising three 500 GB NVMe drives. This configuration serves as the default storage solution for the entire cluster, ensuring efficient data management.
+Within the `main-cluster`, a [Rook-Ceph cluster](https://rook.io/) provides the storage infrastructure across three 500 GB NVMe drives. This configuration serves as the default storage solution for the entire cluster, ensuring efficient data management.
 
-Currently, the network layer, Container Network Interface (CNI), is implemented using Flannel. However, there are plans to transition to Cilium in the upcoming iteration, further enhancing network performance and security.
+Currently, Flannel implements the Container Network Interface (CNI) network layer. However, there are plans to transition to Cilium in the upcoming iteration, further enhancing network performance and security.
 
 For the Kubernetes operating system, the deliberate choice is [Talos Linux](https://www.talos.dev/) from Sidero. This decision is driven by the desire to streamline and simplify OS maintenance, a crucial factor in ensuring the cluster's long-term stability and manageability.
 

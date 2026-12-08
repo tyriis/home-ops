@@ -31,7 +31,7 @@ This table lists all system states:
 | 10    | on    | 00:00-08:00 |
 | 11    | on    | 08:00-00:00 |
 
-The following yaml explains how the state is encoded:
+The following yaml explains how the node encodes the state:
 
 ```yaml
 state-encoding: |

@@ -63,10 +63,10 @@ Do not store the key or its backup location in this repository.
 
 OpenBao enters seal-migration mode when the config contains a seal block with
 `disabled = "true"`. In this mode OpenBao does not auto-unseal, even after the
-migration is recorded. The node then comes up sealed on every restart.
+OpenBao records the migration. The node then comes up sealed on every restart.
 
 Rule: never leave a disabled seal block in the config. Remove the old seal
-block completely once a migration is done.
+block completely once the migration completes.
 
 Evidence from the last migration: the startup log said `entering seal
 migration mode. Vault will not automatically unseal even if using an
@@ -74,7 +74,7 @@ autoseal`. Removing the old block fixed the auto-unseal.
 
 ## Pitfall: pod starts sealed
 
-If the pod is sealed after a restart, check in this order:
+If the pod comes up sealed after a restart, check in this order:
 
 1. The ExternalSecret status. The Secret must exist before the pod starts. The Flux `openbao` Kustomization depends on `openbao-unseal` for this.
 2. The `gcpsm-backend` store status. A broken store means no key sync.

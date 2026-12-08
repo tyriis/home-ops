@@ -52,7 +52,7 @@ Then `kubectl --context readonly@utility get nodes`.
   services looping `Waiting` during a maintenance boot is normal
   pre-install state (upstream-confirmed). Trust only
   `UnattendedInstallStatus` phases.
-- **Installer image is derived** at render time from schematic + version — do
+- **The render derives the installer image** at render time from schematic + version — do
   not pin it in node patches.
 
 ## After join

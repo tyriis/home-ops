@@ -48,7 +48,7 @@ The shared compose loads `env_file: ${SOPS_ENV_FILE:-sops.env}` only. A value pl
 
 - Advertising an exit node makes tailscale disable SNAT for the advertised subnet routes. Return traffic depends on tailscaled's policy routing rather than NAT.
 - tailscaled then tries a connmark `rp_filter` workaround by writing
-  `net.ipv4.conf.all.src_valid_mark`. This fails in a container because `/proc/sys` is read-only.
+  `net.ipv4.conf.all.src_valid_mark`. This fails in a container because the container mounts `/proc/sys` read-only.
   It logs `router: warning: failed to enable src_valid_mark`. This is harmless here: both NAS hosts
   run `net.ipv4.conf.all.rp_filter = 0`, so reverse-path filtering never drops the return traffic
   the workaround guards against. The middleware app ran under identical conditions.

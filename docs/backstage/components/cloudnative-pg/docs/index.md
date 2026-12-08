@@ -6,8 +6,8 @@ storage.
 
 ## Clusters
 
-All clusters back up to the S3 endpoint `https://s3.techtales.io` in bucket `cnpg`. Credentials are synced from
-OpenBao by the External Secrets Operator — no S3 credentials are committed to the repository.
+All clusters back up to the S3 endpoint `https://s3.techtales.io` in bucket `cnpg`. ESO syncs the credentials from
+OpenBao, and the repository holds no S3 credentials.
 
 | Cluster      | Namespace                      | Image          | Databases | ObjectStore / Server name   | Destination path             |
 | ------------ | ------------------------------ | -------------- | --------- | --------------------------- | ---------------------------- |
@@ -37,7 +37,7 @@ Source definitions:
   `immich-s3` and `forgejo-db-s3` (keys `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`).
 - **Object storage**: S3-compatible endpoint `https://s3.techtales.io`, bucket `cnpg`.
 
-Backup health is reported by the barman-cloud plugin metrics. Watch these in particular:
+The barman-cloud plugin metrics report backup health. Watch these in particular:
 
 | Metric                                                           | Meaning                                                                     |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------- |

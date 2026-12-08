@@ -12,7 +12,7 @@ VolSync replicates the PVC to MinIO (`backup-system`).
 
 ## Media (NFS)
 
-The NAS share `nas.techtales.io:/mnt/tank/media` is mounted read-only at `/media`.
+The manifest mounts the NAS share `nas.techtales.io:/mnt/tank/media` read-only at `/media`.
 
 ## Node disk (ephemeral, volatile)
 

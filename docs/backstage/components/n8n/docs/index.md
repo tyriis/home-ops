@@ -79,7 +79,7 @@ Three facts, each checked in source:
   OpenAI-compatible endpoint" option uses the same `openAiApi` credential type as
   OpenAI, and the runtime maps it via
   `CREDENTIAL_TO_MODEL_PROVIDER = { openAiApi: 'openai', ... }`. There is no UI
-  path that produces a `custom/` prefix — the prefix is derived from the
+  path that produces a `custom/` prefix — n8n derives the prefix from the
   credential type, never from the Base URL.
 
 - **Fact 2 — the `openai` branch hardcodes `reasoning_effort: "high"`.** In
@@ -98,7 +98,7 @@ Three facts, each checked in source:
   exception is `gpt-5.6*` → `medium`.
 
 - **Fact 3 — `N8N_INSTANCE_AI_REASONING_EFFORT` only applies to `custom/*`.** In
-  `custom-model-defaults.ts` it is parsed against the enum
+  `custom-model-defaults.ts` it parses against the enum
   `none|minimal|low|medium|high|xhigh|max` (invalid values are **silently
   dropped**, e.g. `default` does nothing), and it is only read on the `custom`
   provider branch. With an `openai/` model id it is never consulted.
@@ -128,8 +128,8 @@ the DB-stored (dialog) config. Set all three.
   value: xhigh # now it actually applies
 ```
 
-Then **restart the pod** — the model trio is read once at startup via
-`GlobalConfig` (the reasoning-effort var is read per call).
+Then **restart the pod** — n8n reads the model trio once at startup via
+`GlobalConfig` (n8n reads the reasoning-effort var per call).
 
 Expected behavior after the restart:
 

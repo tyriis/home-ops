@@ -39,7 +39,7 @@ The reloader annotation restarts the pod when the secret rotates.
 
 ## using git
 
-- Create a gist in the web UI (or `git push` to init — the repo URL is offered per gist).
+- Create a gist in the web UI (or `git push` to init — Gitea offers the repo URL per gist).
 - Clone/push over HTTP only: `https://gist.techtales.io/<user>/<gist>.git`.
 - Git does **not** use Pocket ID SSO. Create an access token at `/-/settings/access-tokens`. Git prompts for username (your opengist username) and password (the token).
 - Anonymous clone does not work — a consequence of internal-only mode (intended, see below).
@@ -64,5 +64,5 @@ The reloader annotation restarts the pod when the secret rotates.
   (upstream registers HEAD just for `/healthcheck`). Use `curl -s -o /dev/null -w '%{http_code}'` for GET. An
   anonymous GET `/` redirects to `/-/all` (browse mode) or to `/-/login` once "Require login to browse" is on.
 - `GET /` is the _new-gist_ page upstream — the browse page is `/-/all`, login is `/-/login` (reserved routes moved under `/-/` in v1.15).
-- ExternalSecret `SecretSyncedError` with "map has no entry for key X" → a key name in the OpenBao entry is misspelled, not the path.
-- Pod stuck `CreateContainerConfigError` with "secret opengist not found" → the ExternalSecret is red. Fix the OpenBao keys first.
+- ExternalSecret `SecretSyncedError` with "map has no entry for key X" → you misspelled a key name in the OpenBao entry, not the path.
+- Pod stuck `CreateContainerConfigError` with "secret opengist not found" → the ExternalSecret turns red. Fix the OpenBao keys first.

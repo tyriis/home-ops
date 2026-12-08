@@ -9,7 +9,7 @@ Agents write. Every other client reads through `vmauth`.
 ## Writers
 
 - **main** — headless `VMAgent`, `statefulMode: true` on a 5Gi `ceph-block` PVC, so a WAN gap or a
-  store restart is buffered instead of dropped. Writes to `https://metrics.techtales.io/api/v1/write`.
+  vmagent buffers a store restart instead of dropping writes. Writes to `https://metrics.techtales.io/api/v1/write`.
   Source: [`kubernetes/main/apps/observability/victoria-metrics/app/`](https://github.com/tyriis/home-ops/tree/main/kubernetes/main/apps/observability/victoria-metrics/app)
 - **utility** — stateless `VMAgent`, no queue: the store is local, so buffering buys nothing. Writes
   to `vmauth.observability.svc.cluster.local:8427` with its own `utility-metrics` token.

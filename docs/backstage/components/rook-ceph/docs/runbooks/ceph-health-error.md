@@ -26,7 +26,7 @@ For example, if there are network issues preventing the OSDs from communicating,
 Reduced Performance: The issues causing the `CephHealthError` alert could degrade the performance of the Ceph cluster.
 For example, low storage space forces the cluster to spend more resources on data management. This can slow down data access.
 
-Increased Risk: The `CephHealthError` alert indicates that the Ceph cluster is in a vulnerable state. If additional issues occur before the current issues are resolved, the impact could be even greater.
+Increased Risk: The `CephHealthError` alert signals a vulnerable Ceph cluster. If additional issues occur before you resolve the current ones, the impact could be even greater.
 
 ## Diagnosis
 

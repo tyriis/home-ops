@@ -1,6 +1,6 @@
 # Channel Plan (2.4 GHz)
 
-Wi-Fi and ZigBee share the 2.4 GHz band, and their channel numbers are unrelated scales:
+Wi-Fi and ZigBee share the 2.4 GHz band, and the two use unrelated channel-number scales:
 Wi-Fi channel N sits at 2412 + 5 × (N − 1) MHz, ZigBee channel N at 2405 + 5 × (N − 11) MHz.
 Identical numbers mean unrelated frequencies — Wi-Fi 11 (2462 MHz) and ZigBee 11 (2405 MHz)
 are 57 MHz apart.

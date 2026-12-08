@@ -2,7 +2,7 @@
 
 Home Assistant is the automation runtime for the home. Motion and light
 automations that used to live in Node-RED were rebuilt natively here. The
-Node-RED deployment was retired in
+We retired the Node-RED deployment in
 [ADR 0025](https://github.com/tyriis/home-ops/blob/main/docs/decisions/0025-deprecate-and-remove-node-red.md).
 
 ## Automations
@@ -14,6 +14,6 @@ Node-RED deployment was retired in
 
 Both automations take a lock from `locking-service` instead of writing the light
 state directly. A motion event either takes the lock or refreshes its duration.
-while the lock is held, other state transitions are blocked. Every automation
+while the lock holds, HA blocks other state transitions. Every automation
 below therefore works with a fixed set of system states rather than with
 individual triggers.

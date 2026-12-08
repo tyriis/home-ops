@@ -13,13 +13,13 @@ When you see this alert, it's important to investigate and resolve the issue as 
 
 ## Impact
 
-When a Placement Group (PG) is damaged, it means that some of the data in the PG is inconsistent or missing. This can lead to:
+A damaged Placement Group (PG) means that some of the data in the PG is inconsistent or missing. This can lead to:
 
 Data Loss: If the damaged PGs contain unique data that isn't replicated elsewhere, that data might be lost.
 
-Data Unavailability: Even if the data is replicated, the damaged PGs might cause the data to be unavailable until the issue is resolved.
+Data Unavailability: Even with replication, the damaged PGs might make the data unavailable until you resolve the issue.
 
-Reduced Redundancy: Ceph uses PGs for data distribution and replication. If PGs are damaged, the redundancy of your data might be reduced, which increases the risk of data loss if further failures occur.
+Reduced Redundancy: Ceph uses PGs for data distribution and replication. Damage to PGs might reduce the redundancy of your data, which increases the risk of data loss if further failures occur.
 
 Performance Degradation: The Ceph cluster might need to spend resources to recover the damaged PGs, which could degrade the performance of the cluster.
 
@@ -54,7 +54,7 @@ Remember, diagnosing a CephPGsDamaged alert can be complex and time-consuming. I
 
 ## Mitigation
 
-Manual intervention is required!
+You must intervene manually!
 
 Identify Damaged PGs: Use the ceph health detail command to get a list of damaged PGs.
 

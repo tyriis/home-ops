@@ -3,7 +3,7 @@
 ## overview
 
 Pocket ID is a simple OIDC provider for authenticating users of internal web
-applications. It is deployed on the utility cluster via Flux
+applications. Flux deploys it on the utility cluster.
 (`kubernetes/utility/apps/secops/pocket-id`).
 
 ## backups

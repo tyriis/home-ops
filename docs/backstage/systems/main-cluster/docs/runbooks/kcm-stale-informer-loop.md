@@ -11,7 +11,7 @@ logger="UnhandledError" reflector=".../metadatainformer/informer.go:146"
 ```
 
 The garbage collector keeps a metadata informer per resource type it has seen.
-When a CRD is deleted (typically an operator offboard), the informer for that
+When you delete a CRD (typically an operator offboard), the informer for that
 resource keeps watching a now-deleted GVR. A 404 never invalidates a stale
 reflector, so it retries forever. Only a KCM process restart clears it: the
 fresh process reads discovery at startup and never recreates the informer.
@@ -28,7 +28,7 @@ definition.
 | Alert     | `KCMStaleInformerLoop` (vmalert, VictoriaLogs, evaluated from utility)                                                                            |
 | Severity  | warning                                                                                                                                           |
 | Pages     | no                                                                                                                                                |
-| Impact    | Log growth (~7 lines/min) and ~2 wasted 404s/min against the API server. Cosmetic. The GC itself is unaffected — verify below before remediating. |
+| Impact    | Log growth (~7 lines/min) and ~2 wasted 404s/min against the API server. Cosmetic. The GC itself stays healthy — verify below before remediating. |
 
 ## Detection
 
@@ -85,6 +85,6 @@ informer, so any placement is fine.
 - Recurs on every offboard that deletes CRDs. First seen 2026-11-02, onset to
   the second after the `cnpg-system/dbman` Flux garbage collection deleted the
   dbman operator's release.
-- No functional data path is involved. This can wait for a convenient window.
+- No functional data path takes part. This can wait for a convenient window.
 - The trigger condition is structural upstream behaviour — a permanent fix
   belongs in client-go informer invalidation on 404, not in this cluster.
