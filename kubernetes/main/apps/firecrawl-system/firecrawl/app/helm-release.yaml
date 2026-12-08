@@ -32,7 +32,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/firecrawl
-              tag: 2.11.905@sha256:e133cb06ea77bcd36f1457e5e88f26599e5e7df243ec15e8086d509d41951e46
+              tag: 2.11.908@sha256:8dcb33ca1dfd3933ed7117521cb31d838c0b41101e42040d30d1f0f2f1c06ad1
             command: ["node", "--max-old-space-size=6144", "dist/src/index.js"]
             env:
               FLY_PROCESS_GROUP: app
@@ -97,7 +97,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/firecrawl
-              tag: 2.11.905@sha256:e133cb06ea77bcd36f1457e5e88f26599e5e7df243ec15e8086d509d41951e46
+              tag: 2.11.908@sha256:8dcb33ca1dfd3933ed7117521cb31d838c0b41101e42040d30d1f0f2f1c06ad1
             command:
               [
                 "node",
@@ -155,7 +155,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/firecrawl
-              tag: 2.11.905@sha256:e133cb06ea77bcd36f1457e5e88f26599e5e7df243ec15e8086d509d41951e46
+              tag: 2.11.908@sha256:8dcb33ca1dfd3933ed7117521cb31d838c0b41101e42040d30d1f0f2f1c06ad1
             command:
               [
                 "node",
