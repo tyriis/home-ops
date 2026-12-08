@@ -57,4 +57,5 @@ kubernetes/**/bootstrap/**/charts
 
 
 # APM dependencies
+.opencode/
 apm_modules/

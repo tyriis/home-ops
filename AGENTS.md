@@ -5,7 +5,7 @@
 **BEFORE doing anything else — before reading files, asking questions, or starting any task — run this command:**
 
 ```bash
-ls .agents/skills/ 2>/dev/null || apm install --frozen
+ls .agents/skills/ 2>/dev/null || apm install
 ```
 
 Do NOT proceed until this has been executed and confirmed.
