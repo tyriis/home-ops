@@ -97,7 +97,7 @@ curl -fsS http://127.0.0.1:8181/health
 curl -fsS http://127.0.0.1:8181/metrics | head
 ```
 
-Then, after Home Assistant has been writing for a few minutes, from Grafana's Explore on the
+Then, after Home Assistant writes for a few minutes, from Grafana's Explore on the
 `influxdb` datasource, against one of the unit tables:
 
 ```sql

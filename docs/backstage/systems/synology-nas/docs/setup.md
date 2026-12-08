@@ -197,7 +197,7 @@ docker compose up -d
       General
         Manually configure DNS server -> Confirm
           Prefered DNS server: 192.168.1.1 (tailscale connected unifi)
-          Alternative DNS server: the one that has been ina as Prefered before
+          Alternative DNS server: the one that served as Prefered before
 
 Name resolution with techtales services should work now
 

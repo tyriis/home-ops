@@ -116,7 +116,7 @@ position. A gap appears as a "non-contiguous ltx files" error here.
   ```
 
   Compare this against the max TXID in the S3 chain. If the live DB's position
-  is far **below** the S3 chain max, the two have diverged into separate
+  is far **below** the S3 chain max, the two diverged into separate
   lineages.
 
 - **Common cause (Failure Mode A)**: Litestream interrupted a WAL snapshot upload

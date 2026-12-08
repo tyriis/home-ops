@@ -10,7 +10,7 @@ E1102 18:47:57.896793 1 reflector.go:227] "Failed to watch" err="failed to list
 logger="UnhandledError" reflector=".../metadatainformer/informer.go:146"
 ```
 
-The garbage collector keeps a metadata informer per resource type it has seen.
+The garbage collector keeps a metadata informer per resource type it sees.
 When you delete a CRD (typically an operator offboard), the informer for that
 resource keeps watching a now-deleted GVR. A 404 never invalidates a stale
 reflector, so it retries forever. Only a KCM process restart clears it: the

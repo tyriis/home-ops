@@ -29,12 +29,12 @@ Per-disk health records live in the disk inventory (`home-ops-inventory` repo:
   **not** new damage. The newness check is that
   `smartctl_device_error_log_count{host="synology"}` stays flat at 15, and it has.
 - Self-test history on **both** bays stopped at ~48.7k POH — the old DSM
-  scheduler had been dead ~3.2 years. Replaced as below.
+  scheduler was dead ~3.2 years. Replaced as below.
 
 ## SMART self-test schedule
 
 Until 2026-11-15 the last recorded self-test on either bay dated to ~48.7k h
-(~3.2 years stale) — the DSM scheduler had died. A replacement task was
+(~3.2 years stale) — the DSM scheduler died. A replacement task was
 configured directly in DSM (Storage Manager → Smart Test → Create):
 
 | Setting               | Value                          |
