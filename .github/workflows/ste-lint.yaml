@@ -1,0 +1,79 @@
+---
+# ste-lint: ASD-STE100 structural English linter for markdown.
+# https://github.com/tyriis/ste100-lint-action
+# Lints only the markdown files a pull request adds or changes (diff-scoped),
+# so existing docs debt is not re-litigated. Emits PR annotations and a sticky
+# report comment. Gates the PR: exits non-zero when a changed file adds hard
+# violations above the baseline.
+name: ste-lint
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "**.md"
+      - .github/workflows/ste-lint.yaml
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ste-lint:
+    name: ste-lint / check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # https://github.com/marketplace/actions/harden-runner
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      # https://github.com/marketplace/actions/checkout
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # https://github.com/marketplace/actions/create-github-app-token
+      - name: generate token
+        id: generate-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: "${{ secrets.BOT_APP_ID }}"
+          private-key: "${{ secrets.BOT_APP_PRIVATE_KEY }}"
+          permission-pull-requests: write
+
+      # Compute the markdown files this pull request adds or changes.
+      - name: changed markdown files
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          files=$(git diff --name-only --diff-filter=ACM "$BASE" "$GITHUB_SHA" -- '*.md')
+          {
+            echo 'files<<EOF'
+            echo "$files"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+          if [ -z "$files" ]; then
+            echo 'none=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      # https://github.com/marketplace/actions/ste100-lint
+      - name: ste-lint
+        if: steps.changes.outputs.none != 'true'
+        uses: tyriis/ste100-lint-action@bed734e62cbd9de6685ef0b01bd75f5a938cb92e # v1
+        with:
+          paths: ${{ steps.changes.outputs.files }}
+          comment: true
+          pr-number: ${{ github.event.pull_request.number }}
+        env:
+          GITHUB_TOKEN: ${{ steps.generate-token.outputs.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
