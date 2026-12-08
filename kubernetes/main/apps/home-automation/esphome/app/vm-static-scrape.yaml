@@ -55,7 +55,7 @@ spec:
       scheme: http
       interval: 15s
     - targets:
-        - 192.168.10.65:80
+        - 192.168.10.66:80
       labels:
         job: bt-proxy-diningroom
         host: bt-proxy

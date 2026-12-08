@@ -109,7 +109,7 @@ metadata:
 spec:
   staticConfigs:
     - targets:
-        - 192.168.10.65:80
+        - 192.168.10.66:80
       labels:
         job: *name
         host: bt-proxy
