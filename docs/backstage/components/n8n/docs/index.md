@@ -6,7 +6,7 @@ LiteLLM, custom FastAPI proxies). It fails with a misleading error, and the
 obvious fix (an env var) is silently ignored unless you know an undocumented
 precedence rule.
 
-**In short:** The "Connect a model" dialog always stores the model as `openai/<name>`,
+**TL;DR:** The "Connect a model" dialog always stores the model as `openai/<name>`,
 which makes n8n hardcode `reasoning_effort: "high"` — most self-hosted models
 reject that value. The env var `N8N_INSTANCE_AI_REASONING_EFFORT` only applies to
 the `custom/` provider, and you can **only** reach the `custom/` provider by

@@ -69,7 +69,7 @@ jobs:
       # https://github.com/marketplace/actions/ste100-lint
       - name: ste-lint
         if: steps.changes.outputs.none != 'true'
-        uses: tyriis/ste100-lint-action@bed734e62cbd9de6685ef0b01bd75f5a938cb92e # v1
+        uses: tyriis/ste100-lint-action@1ad396e3139804f7193e9a8446dc979d0dfe409e # v2
         with:
           paths: ${{ steps.changes.outputs.files }}
           comment: true
