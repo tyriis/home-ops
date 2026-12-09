@@ -184,9 +184,9 @@ endpoints:
   # jarvis routes. The host sits on 192.168.30.100 while the cluster is on 192.168.100.x,
   # so these cross a VLAN boundary. If they read red while the host is up, check the
   # inter-VLAN firewall rule rather than the service.
-  - name: openchamber tyriis
+  - name: openchamber jarvis
     group: agents
-    url: https://openchamber.tyriis.dev
+    url: https://openchamber.jarvis.tyriis.dev
     interval: 1m
     conditions:
       - "[STATUS] < 500"
@@ -202,9 +202,9 @@ endpoints:
     ui:
       hide-hostname: true
       hide-url: true
-  - name: jarvis-a2a
+  - name: a2a jarvis
     group: agents
-    url: https://jarvis-a2a.tyriis.dev
+    url: https://a2a.jarvis.tyriis.dev
     interval: 1m
     conditions:
       - "[STATUS] < 500"

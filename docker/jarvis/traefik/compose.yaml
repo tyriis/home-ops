@@ -48,7 +48,7 @@ services:
       # Docker provider
       - --providers.docker=true
       - --providers.docker.exposedByDefault=false
-      # File provider: host (non-Docker) services, e.g. openchamber.tyriis.dev -> host :3000
+      # File provider: host (non-Docker) services, e.g. openchamber.jarvis.tyriis.dev -> host :3000
       - --providers.file.directory=/etc/traefik/dynamic
       - --providers.file.watch=true
       # Resolve non-Docker proxy targets via the host resolver; host.docker.internal then
