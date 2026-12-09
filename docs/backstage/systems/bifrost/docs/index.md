@@ -30,27 +30,26 @@ Host-relative paths (env_file, bind mounts) resolve against the host directory.
 | ------------- | --------------------------------------------------------------------- |
 | Hardware      | ASUS NUC 14 Essential (Intel N250), 16 GB RAM, 256 GB NVMe            |
 | OS            | NixOS 27.05, flake-built from `nixos/` in this repo                   |
-| nixpkgs pin   | `c555305170f8bdcc9d420912c04cdf3d6d61d08c` (flake.lock)               |
-| Kernel        | 6.18.x LTS, pinned via `boot.kernelPackages`                          |
+| Kernel        | LTS kernel via `boot.kernelPackages`                                  |
 | Boot          | systemd-boot, EFI, btrfs root (subvol `@` — impermanence)             |
 | Swap          | zram only (no disk swap, no swapfile)                                 |
 | Network       | systemd-networkd, fixed lease 192.168.100.10 (UniFi reservation)      |
 | Host services | sshd, dockerd, timesyncd, nftables, journald+syslog, auditd, earlyoom |
 | Docker        | overlay2 on btrfs, daemon-default json-file 10m x 3                   |
 | Firewall      | nftables `inet filter`, input default-deny, SSH throttled 30/min      |
-| Hardening     | Phase A of the ADR — applied 2026-11-15, current gen 27               |
+| Hardening     | Phase A of the ADR — applied 2026-11-15                               |
 
 ## Verify live state
 
 Verify the live state instead of trusting this page. All probes run over SSH as root.
 
-| Check             | Probe                                                                                                    | Expect                                         |
+| Probe             | Command                                                                                                  | Expect                                         |
 | ----------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | Firewall live     | Run `nft list ruleset` and count `policy drop` occurrences                                               | 1 — input only. Forward and output stay accept |
 | Core services     | `systemctl is-active nftables sshd docker`                                                               | `active` x3                                    |
 | Sysctls persisted | `sysctl -n kernel.yama.ptrace_scope kernel.softlockup_panic`                                             | `1` and `1`                                    |
 | Docker contract   | `docker info --format '{{.Driver}} {{.LoggingDriver}}'`                                                  | `overlay2 json-file`                           |
-| Declarative no-op | Run `cd /root/nixos && nixos-rebuild switch --flake .#bifrost` (on-host checkout; repo path is `nixos/`) | `Done.` with no diff                           |
+| Declarative no-op | Run `cd /root/nixos && nixos-rebuild switch --flake .#bifrost` (on-host checkout. Repo path is `nixos/`) | `Done.` with no diff                           |
 
 ## NixOS operational notes
 
