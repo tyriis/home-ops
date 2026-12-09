@@ -17,7 +17,7 @@ Use the following command to get the current database size and in-use size:
 talosctl -n <control-plane-node> etcd status
 ```
 
-Look for the "DB SIZE" and "IN USE" columns. If the "in use/db size" ratio is less than 0.5 (i.e., less than 50%), fragmentation is considered high and defragmentation is recommended.
+Look for the "DB SIZE" and "IN USE" columns. An "in use/db size" ratio below 0.5 (under 50%) means high fragmentation, and we recommend etcd defragmentation.
 
 **Defragment the etcd Database**
 Run the defragmentation command on each control plane node, one at a time:
@@ -28,9 +28,9 @@ talosctl -n <control-plane-node> etcd defrag
 
 Replace `<control-plane-node>` with the IP or hostname of each control plane node.
 
-> "Note: Defragmentation is resource-intensive and temporarily blocks reads and writes for the node being defragmented. Always run it on one node at a time to avoid impacting cluster availability"
+> "Note: Defragmentation is resource-intensive and temporarily blocks reads and writes on the node you defragment. Always run it on one node at a time to avoid impacting cluster availability"
 
-**Verify Defragmentation**
+**Check Defragmentation**
 After defragmentation, run the status command again:
 
 ```bash
@@ -59,7 +59,7 @@ The "DB SIZE" should now closely match the "IN USE" size, and the fragmentation 
 - Cause: High write load or frequent object changes
 - Resolution:
 
-  If your etcd database frequently approaches its space quota, consider increasing the quota in your Talos machine configuration under the etcd.extraArgs.quota-backend-bytes setting, then reboot the node for the change to take effect.
+  If your etcd database frequently approaches its space quota, increase the quota in the Talos machine configuration. Set etcd.extraArgs.quota-backend-bytes, then reboot the node for the change to take effect.
 
   Regularly monitor etcd health and perform defragmentation as part of routine maintenance, especially for clusters with high churn (frequent writes/deletes).
 

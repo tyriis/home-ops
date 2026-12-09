@@ -6,8 +6,8 @@ storage.
 
 ## Clusters
 
-All clusters back up to the S3 endpoint `https://s3.techtales.io` in bucket `cnpg`. Credentials are synced from
-OpenBao by the External Secrets Operator — no S3 credentials are committed to the repository.
+All clusters back up to the S3 endpoint `https://s3.techtales.io` in bucket `cnpg`. ESO syncs the credentials from
+OpenBao, and the repository holds no S3 credentials.
 
 | Cluster      | Namespace                      | Image          | Databases | ObjectStore / Server name   | Destination path             |
 | ------------ | ------------------------------ | -------------- | --------- | --------------------------- | ---------------------------- |
@@ -15,7 +15,7 @@ OpenBao by the External Secrets Operator — no S3 credentials are committed to 
 | `forgejo-db` | `git-system` (utility cluster) | PG 18          | `forgejo` | `forgejo-db` / `forgejo-db` | `s3://cnpg/utility/forgejo/` |
 
 Images: `immich-db` uses
-`ghcr.io/tensorchord/cloudnative-vectorchord:18.3-1.1.1@sha256:392b53675b403d6a2c72b673cc488a7c272514755dd818c622fb9ce4665193c4`;
+`ghcr.io/tensorchord/cloudnative-vectorchord:18.3-1.1.1@sha256:392b53675b403d6a2c72b673cc488a7c272514755dd818c622fb9ce4665193c4`.
 `forgejo-db` uses a PG 18 image.
 
 Source definitions:
@@ -28,7 +28,7 @@ Source definitions:
 
 - **Operator**: Helm chart `cloudnative-pg` `0.29.1` (app version `1.30.1`).
 - **Backup plugin**: `barman-cloud.cloudnative-pg.io` (plugin-barman-cloud `v0.15.1`, a CNPG-I plugin). Backups
-  are plugin-based; there is no in-tree `barmanObjectStore`.
+  are plugin-based. There is no in-tree `barmanObjectStore`.
 - **Base backups**: every cluster has a `ScheduledBackup` with `schedule: "@daily"` (runs around 02:00),
   `method: plugin` and `backupOwnerReference: self`.
 - **WAL archiving**: continuous, with an `ObjectStore` `retentionPolicy: 30d` on each cluster. The continuous WAL
@@ -37,7 +37,7 @@ Source definitions:
   `immich-s3` and `forgejo-db-s3` (keys `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`).
 - **Object storage**: S3-compatible endpoint `https://s3.techtales.io`, bucket `cnpg`.
 
-Backup health is reported by the barman-cloud plugin metrics. Watch these in particular:
+The barman-cloud plugin metrics report backup health. Watch these in particular:
 
 | Metric                                                           | Meaning                                                                     |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------- |

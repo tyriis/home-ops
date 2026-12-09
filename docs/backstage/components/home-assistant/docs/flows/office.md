@@ -37,7 +37,7 @@ This table lists all system states:
 | 110   | on    | 08:00-22:00 |
 | 111   | on    | 22:00-00:00 |
 
-The following yaml explains how the state is encoded:
+The following yaml explains how the node encodes the state:
 
 ```yaml
 state-encoding: |
@@ -47,7 +47,7 @@ state-encoding: |
 
 ### rules
 
-These rules are the requirements; they are the base for the state machine:
+These rules are the requirements. They are the base for the state machine:
 
 ```yaml
 - if: motion is on light is off and time is between 08:00-24:00

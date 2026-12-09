@@ -139,7 +139,7 @@ In Synology DSM ssh shell run as root:
 insmod /lib/modules/tun.ko
 ```
 
-Check if tun.ko module works
+Confirm if tun.ko module works
 
 ```bash
 cat /dev/net/tun
@@ -195,9 +195,9 @@ docker compose up -d
 
     Synology DSM -> Control Panel -> Network
       General
-        Manually configure DNS server -> Check
+        Manually configure DNS server -> Confirm
           Prefered DNS server: 192.168.1.1 (tailscale connected unifi)
-          Alternative DNS server: the one that has been ina as Prefered before
+          Alternative DNS server: the one that served as Prefered before
 
 Name resolution with techtales services should work now
 

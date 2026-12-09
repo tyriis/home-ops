@@ -41,7 +41,7 @@ N8N_LOG_LEVEL=debug
 N8N_LOG_FORMAT=json
 ```
 
-Then verify the gateway itself with plain `curl` — in our case it passed every
+Then check the gateway itself with plain `curl` — in our case it passed every
 shape n8n sends (chat, streaming SSE, tools, streaming+tools,
 `stream_options.include_usage`, `/models`), proving the problem was n8n's request,
 not the endpoint:
@@ -73,13 +73,13 @@ be the full versioned root.
 
 ## Root cause (verified against n8n `master`)
 
-Three facts, each confirmed in source:
+Three facts, each checked in source:
 
 - **Fact 1 — the dialog always stores `openai/<name>`.** The "Self-hosted or
   OpenAI-compatible endpoint" option uses the same `openAiApi` credential type as
   OpenAI, and the runtime maps it via
   `CREDENTIAL_TO_MODEL_PROVIDER = { openAiApi: 'openai', ... }`. There is no UI
-  path that produces a `custom/` prefix — the prefix is derived from the
+  path that produces a `custom/` prefix — n8n derives the prefix from the
   credential type, never from the Base URL.
 
 - **Fact 2 — the `openai` branch hardcodes `reasoning_effort: "high"`.** In
@@ -98,7 +98,7 @@ Three facts, each confirmed in source:
   exception is `gpt-5.6*` → `medium`.
 
 - **Fact 3 — `N8N_INSTANCE_AI_REASONING_EFFORT` only applies to `custom/*`.** In
-  `custom-model-defaults.ts` it is parsed against the enum
+  `custom-model-defaults.ts` it parses against the enum
   `none|minimal|low|medium|high|xhigh|max` (invalid values are **silently
   dropped**, e.g. `default` does nothing), and it is only read on the `custom`
   provider branch. With an `openai/` model id it is never consulted.
@@ -128,16 +128,16 @@ the DB-stored (dialog) config. Set all three.
   value: xhigh # now it actually applies
 ```
 
-Then **restart the pod** — the model trio is read once at startup via
-`GlobalConfig` (the reasoning-effort var is read per call).
+Then **restart the pod** — n8n reads the model trio once at startup via
+`GlobalConfig` (n8n reads the reasoning-effort var per call).
 
 Expected behavior after the restart:
 
 - Outgoing requests carry `reasoning_effort: "xhigh"` (accepted by the gateway)
 - The admin UI shows the model as _"Found in server configuration"_ and locks the
-  dialog fields — correct, not a bug; the old UI config becomes inert
+  dialog fields — expected, not a bug. The old UI config becomes inert
 - `PUT /instance-ai/settings` refuses model changes with
-  `Cannot update environment-managed fields: modelName` — also correct
+  `Cannot update environment-managed fields: modelName` — also expected
 
 ### Env var reference (instance-ai, from `configuration.md` + source)
 
@@ -153,7 +153,7 @@ Expected behavior after the restart:
 **Known-model substring map.** If `N8N_INSTANCE_AI_REASONING_EFFORT` is unset,
 n8n applies per-model defaults by **case-insensitive substring match** on the
 model id (`kimi-k3` → `low`, `glm-5.2` → `medium`, `deepseek` → structured
-outputs). An explicit env value always wins; anything unmatched sends **no**
+outputs). An explicit env value always wins. Anything unmatched sends **no**
 `reasoning_effort` at all — usually the safest option for gateways, since the
 server default then applies.
 
@@ -163,9 +163,9 @@ server default then applies.
 model's chat template (this exact class of issue affects Qwen3-family models on
 vLLM/SGLang). Options:
 
-- alias `high` -> `xhigh` in the chat template, or
+- alias `high` -> `xhigh` in the chat template
 - vLLM flags `--supported-reasoning-efforts low medium xhigh --reasoning-effort-rounding down`
-  (vllm-project/vllm#52739), or
+  (vllm-project/vllm#52739)
 - reverse-proxy rule rewriting `"reasoning_effort":"high"` -> `"xhigh"` in request bodies
 
 **Disable thinking server-side.** For Qwen3-style models, forcing non-thinking
@@ -179,14 +179,14 @@ n8n can't send this — configure it as the gateway/vLLM default
 (`--default-chat-template-kwargs`) if the assistant works better without reasoning.
 
 **Plain OpenAI-compatible clients are fine.** Open WebUI and similar don't send
-`reasoning_effort`, so the same gateway works there with just the correct base
+`reasoning_effort`, so the same gateway works there with just the right base
 URL (`.../api/v1`). This failure mode is specific to n8n's Instance AI.
 
 ## Related n8n issues
 
 - n8n#33974 — `N8N_INSTANCE_AI_MODEL_URL` ignored for `openai` provider
 - n8n#34016 — restores `custom` provider for bare model names
-- n8n#37232 — confirms UI config returns only `{id, url, apiKey, headers}`
+- n8n#37232 — checks UI config returns only `{id, url, apiKey, headers}`
 - n8n#36873 / PR #37156 — "Connect a model" verification on custom Base URLs
 - vllm#52738 / #52739 — supported reasoning efforts + rounding
 
@@ -197,4 +197,4 @@ URL (`.../api/v1`). This failure mode is specific to n8n's Instance AI.
 - [ ] `N8N_LOG_LEVEL=debug` + `N8N_LOG_FORMAT=json` to surface masked stream errors
 - [ ] Set `MODEL` + `MODEL_URL` + `MODEL_API_KEY` together (`custom/` prefix)
 - [ ] Set `REASONING_EFFORT` to a value the gateway supports
-- [ ] Restart the pod, confirm locked-but-working model in the UI
+- [ ] Restart the pod, check locked-but-working model in the UI

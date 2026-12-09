@@ -2,7 +2,7 @@
 
 ## Overview
 
-A backup that has never been restored is an assumption, not a backup. This runbook is the periodic
+A backup that you never restore is an assumption, not a backup. This runbook is the periodic
 **restore drill** for the CNPG clusters: it boots a throwaway, isolated cluster from the production
 backup objects and proves both that the data is structurally the same database and that it contains
 the expected rows.
@@ -10,14 +10,14 @@ the expected rows.
 The drill exists because of [issue #10706](https://github.com/tyriis/home-ops/issues/10706), where
 backups silently failed for roughly 11 months:
 
-- There was no bucket-level `s3:ListBucket` for the `cnpg` users, so writes passed but listings were denied.
+- There was no bucket-level `s3:ListBucket` for the `cnpg` users, so writes passed but S3 denied listings.
 - A trailing slash in one `destinationPath` made barman send a double-slash prefix (`kube-lab//`) that
   MinIO rejects.
 
 `postgres17` had no completed backup from 2025-10-17 until the fix, and `immich-db` never completed.
-Both were fixed and backups resumed. The outstanding acceptance item — "an unverified backup is no
+We fixed both and backups resumed. The outstanding acceptance item — "an unverified backup is no
 backup" — is satisfied by running this drill. Treat a successful drill as the restoration acceptance
-criterion for CNPG: it is not complete until a restore has been exercised and checked.
+criterion for CNPG: it is not complete until you exercise and check a restore.
 
 **Owner:** Platform / SRE Team
 
@@ -40,14 +40,14 @@ criterion for CNPG: it is not complete until a restore has been exercised and ch
 
 ## The drill manifests
 
-The drill manifests were created alongside this runbook and are **manual-apply only**. They are
+This runbook ships the drill manifests alongside it, and they are **manual-apply only**. They are
 deliberately **not** referenced by any `kustomization.yaml`, so Flux never applies them. Each one
 bootstraps a new `Cluster` from the production backup via `spec.bootstrap.recovery.source` and an
 `externalClusters[]` entry using the barman plugin.
 
-| Manifest                                                         | Restored cluster    | Verifies                                                                                     |
-| ---------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------- |
-| `kubernetes/main/apps/media/immich/database/restore-verify.yaml` | `immich-db-restore` | The PG 18 + VectorChord Immich database is recoverable with the `vchord` extension loadable. |
+| Manifest                                                        | Restored cluster    | Verifies                                                                                     |
+| --------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------- |
+| `kubernetes/main/apps/media/immich/database/restore-check.yaml` | `immich-db-restore` | The PG 18 + VectorChord Immich database is recoverable with the `vchord` extension loadable. |
 
 Both restored clusters are single-instance and set `enableSuperuserAccess: true` so `kubectl cnpg psql`
 works. They are **not** archivers (no `spec.plugins`), so a restored cluster can never overwrite
@@ -57,9 +57,9 @@ production backup objects.
 
 Apply the single drill manifest in the `media` namespace.
 
-### 1. Confirm production is currently backing up
+### 1. Check production is currently backing up
 
-Before restoring, confirm the source cluster has a recent successful backup. Use the "Continuous
+Before restoring, check the source cluster has a recent successful backup. Use the "Continuous
 Backup status" block and the ObjectStore / Server name line:
 
 ```bash
@@ -72,7 +72,7 @@ Expect a recent **Last Successful Backup** and a server name matching the source
 ### 2. Apply the drill manifest
 
 ```bash
-kubectl apply -f kubernetes/main/apps/media/immich/database/restore-verify.yaml
+kubectl apply -f kubernetes/main/apps/media/immich/database/restore-check.yaml
 ```
 
 ### 3. Wait for recovery and promotion
@@ -81,8 +81,8 @@ kubectl apply -f kubernetes/main/apps/media/immich/database/restore-verify.yaml
 kubectl cnpg status immich-db-restore -n media
 ```
 
-The restore is complete when the cluster reports **Cluster in healthy state** and has been promoted
-(no longer in recovery). First bootstrap can take a while as the base backup is downloaded and WAL is
+The restore is complete when the cluster reports **Cluster in healthy state** and CNPG promotes it
+(no longer in recovery). First bootstrap can take a while as the pod downloads the base backup and replays WAL
 replayed.
 
 ### 4. Check the content
@@ -101,7 +101,7 @@ The restored cluster is throwaway. Delete it as soon as the checks pass so it do
 resources or PVC space:
 
 ```bash
-kubectl delete -f kubernetes/main/apps/media/immich/database/restore-verify.yaml
+kubectl delete -f kubernetes/main/apps/media/immich/database/restore-check.yaml
 ```
 
 ## Interpreting results
@@ -119,7 +119,7 @@ kubectl delete -f kubernetes/main/apps/media/immich/database/restore-verify.yaml
 - **One WAL segment caveat.** A restore reaches the last **archived** WAL. Transactions sitting in the
   currently-active, not-yet-archived WAL segment are legitimately absent, so the newest content may lag
   production by a small amount. Watch for `WALs waiting to be archived: 0` as the healthy steady state
-  on production; a single failed timeline-history WAL (for example `00000044.history` during a
+  on production. A single failed timeline-history WAL (for example `00000044.history` during a
   switchover) does not block recovery when the newest base backup already contains it.
 
 ## Troubleshooting
@@ -127,7 +127,7 @@ kubectl delete -f kubernetes/main/apps/media/immich/database/restore-verify.yaml
 ### Restore fails with "no backups found"
 
 `serverName` does not match the folder the source wrote to.
-Confirm the value with `kubectl cnpg status <cluster> -n <ns>`, looking at the "Continuous Backup status" line.
+Check the value with `kubectl cnpg status <cluster> -n <ns>`, looking at the "Continuous Backup status" line.
 
 ### Bootstrap stalls with `WAL archive check failed ... Expected empty archive`
 
@@ -139,7 +139,7 @@ Set `shared_preload_libraries: [vchord.so]` on the restored cluster to match the
 
 ### A timeline-history WAL (e.g. `00000044.history`) is missing
 
-Usually harmless when the newest base backup already contains it; recovery proceeds. Only escalate if recovery stalls.
+Usually harmless when the newest base backup already contains it. Recovery proceeds. Only escalate if recovery stalls.
 
 ### `cnpg psql` / apply / delete fails with permission errors
 
@@ -148,11 +148,11 @@ You are on the read-only service account. Drills require an admin context (see P
 ### Barman writes rejected by MinIO
 
 Check `destinationPath` for a trailing slash. A trailing slash produces a double-slash prefix that MinIO
-rejects; `destinationPath` must have no trailing slash.
+rejects. `destinationPath` must have no trailing slash.
 
 ## Related links
 
-- Drill manifest: [`immich/database/restore-verify.yaml`](https://github.com/tyriis/home-ops/blob/main/kubernetes/main/apps/media/immich/database/restore-verify.yaml)
+- Drill manifest: [`immich/database/restore-check.yaml`](https://github.com/tyriis/home-ops/blob/main/kubernetes/main/apps/media/immich/database/restore-check.yaml)
 - Source definitions: [`kubernetes/main/apps/cnpg-system/cnpg/`](https://github.com/tyriis/home-ops/tree/main/kubernetes/main/apps/cnpg-system/cnpg)
 - [Issue #10706 — CNPG backups failing since 2025-10](https://github.com/tyriis/home-ops/issues/10706)
 - [CloudNativePG recovery documentation](https://cloudnative-pg.io/documentation/current/recovery/)

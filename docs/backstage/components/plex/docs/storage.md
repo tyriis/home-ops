@@ -15,11 +15,11 @@ VolSync replicates the PVC to MinIO (`backup-system`).
 ## Transcode cache (node disk, volatile)
 
 The image entrypoint forces the preference `TranscoderTempDirectory=/transcode` on first run.
-A 100Gi disk-backed emptyDir is mounted there for live session files.
+The manifest mounts a 100Gi disk-backed emptyDir there for live session files.
 
 ## Media (NFS)
 
-The NAS share `nas.techtales.io:/mnt/tank/media` is mounted read-only at `/media`.
+The manifest mounts the NAS share `nas.techtales.io:/mnt/tank/media` read-only at `/media`.
 
 ## RAM (tmpfs, volatile)
 
