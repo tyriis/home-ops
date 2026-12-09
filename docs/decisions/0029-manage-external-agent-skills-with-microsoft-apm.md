@@ -44,8 +44,14 @@ can be denied per package at project scope.
 Chosen option: **Adopt microsoft/apm**, superseding ADR-0005.
 
 `apm.yml` declares the dependencies and the deploy targets. `apm.lock.yaml` is
-committed and pins resolved commits plus per-file hashes. `apm_modules/` and
-`.agents/skills/` stay gitignored. Self-maintained skills can still opt back in
+committed and pins resolved commits plus per-file hashes. The target list is
+`[agent-skills, hermes]`. `agent-skills` makes the shared `.agents/skills/`
+root an explicit, lock-recorded contract instead of an implementation detail of
+the hermes target. opencode reads that root through its native compatibility
+scan of `.agents/skills/`. opencode is not a target, so apm never writes
+opencode-native agents, commands, hooks, or MCP config. See the upstream
+targets matrix: <https://microsoft.github.io/apm/reference/targets-matrix/>.
+`apm_modules/` and `.agents/skills/` stay gitignored. Self-maintained skills can still opt back in
 with a gitignore negation. The `AGENTS.md` gate runs `apm install` when
 `.agents/skills/` is absent. The mise policy provisions `apm` through
 `.mise.toml` (`aqua:microsoft/apm`), so `mise install` covers the whole

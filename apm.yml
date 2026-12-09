@@ -1,7 +1,7 @@
 ---
 name: home-ops
 version: 1.0.0
-targets: [hermes]
+targets: [agent-skills, hermes]
 dependencies:
   apm:
     # ste100
