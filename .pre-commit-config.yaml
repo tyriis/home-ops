@@ -110,7 +110,6 @@ repos:
     rev: v0.50.1
     hooks:
       - id: markdownlint-fix
-        exclude: '^\.opencode/agents/'
         args:
           - --config
           - .markdownlint.yaml
@@ -119,7 +118,6 @@ repos:
     rev: v3.10.2
     hooks:
       - id: prettier
-        exclude: '^\.opencode/agents/'
         args:
           - --ignore-path
           - .prettierignore
