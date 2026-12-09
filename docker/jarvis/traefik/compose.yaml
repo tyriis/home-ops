@@ -57,6 +57,9 @@ services:
       # Healthcheck ping, loopback only — keep in sync with the shared base command.
       - --ping=true
       - --entryPoints.traefik.address=127.0.0.1:8082
+      # Access logs (stdout) — the Host field is the migration audit trail for
+      # old-only hostname hits during the tyriis.dev cutover window.
+      - --accesslog=true
     volumes:
       - config:/certs
       - /var/run/docker.sock:/var/run/docker.sock:ro
