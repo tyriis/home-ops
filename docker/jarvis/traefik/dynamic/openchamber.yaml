@@ -5,7 +5,7 @@
 http:
   routers:
     openchamber:
-      rule: "Host(`openchamber.tyriis.dev`)"
+      rule: "Host(`openchamber.jarvis.tyriis.dev`) || Host(`openchamber.tyriis.dev`)"
       entryPoints:
         - websecure
       service: openchamber
