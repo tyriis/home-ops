@@ -11,7 +11,7 @@ name: NixOS Flake Update
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 5 * * 3"
+    - cron: "17 5 * * 5"
 
 permissions:
   contents: read
