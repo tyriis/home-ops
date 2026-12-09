@@ -19,8 +19,13 @@ services:
     ports: !reset []
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.comfyui.rule=Host(`comfyui.red.tyriis.dev`) || Host(`comfyui.tyriis.dev`)"
+      - "traefik.http.routers.comfyui.rule=Host(`comfyui.red.tyriis.dev`)"
       - "traefik.http.routers.comfyui.entrypoints=websecure"
+      # Legacy name runs as its own router: hits appear in the access log as
+      # "comfyui-legacy@docker" — the retirement gate is that line staying absent.
+      - "traefik.http.routers.comfyui-legacy.rule=Host(`comfyui.tyriis.dev`)"
+      - "traefik.http.routers.comfyui-legacy.entrypoints=websecure"
+      - "traefik.http.routers.comfyui-legacy.service=comfyui"
       - "traefik.http.services.comfyui.loadbalancer.server.port=8188"
 
   comfyui-gallery:
@@ -32,6 +37,9 @@ services:
     ports: !reset []
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.gallery.rule=Host(`gallery.red.tyriis.dev`) || Host(`gallery.tyriis.dev`)"
+      - "traefik.http.routers.gallery.rule=Host(`gallery.red.tyriis.dev`)"
       - "traefik.http.routers.gallery.entrypoints=websecure"
+      - "traefik.http.routers.gallery-legacy.rule=Host(`gallery.tyriis.dev`)"
+      - "traefik.http.routers.gallery-legacy.entrypoints=websecure"
+      - "traefik.http.routers.gallery-legacy.service=gallery"
       - "traefik.http.services.gallery.loadbalancer.server.port=8189"
