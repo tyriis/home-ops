@@ -1,0 +1,19 @@
+---
+# Host-process route, renamed from hyperqwen. Backend dep: inference (hyperqwen) server on
+# red binds 172.17.0.1:18020 (red's docker0 host gateway) — host.docker.internal resolves
+# to it; a 127.0.0.1 bind would be unreachable here. Paths pass through unchanged: /v1/...
+# reaches the backend as /v1/.... Old name kept until consumers verify on the new one.
+http:
+  routers:
+    inference:
+      rule: "Host(`inference.red.tyriis.dev`) || Host(`hyperqwen.tyriis.dev`)"
+      entryPoints:
+        - websecure
+      service: inference
+      tls:
+        certResolver: cf
+  services:
+    inference:
+      loadBalancer:
+        servers:
+          - url: http://host.docker.internal:18020

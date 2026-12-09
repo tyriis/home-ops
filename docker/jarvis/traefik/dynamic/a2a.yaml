@@ -5,7 +5,7 @@
 http:
   routers:
     a2a:
-      rule: "Host(`jarvis-a2a.tyriis.dev`)"
+      rule: "Host(`a2a.jarvis.tyriis.dev`) || Host(`jarvis-a2a.tyriis.dev`)"
       entryPoints:
         - websecure
       service: a2a

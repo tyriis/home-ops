@@ -41,6 +41,10 @@ services:
       # Wildcard certificate for this host's domain
       - --entryPoints.websecure.http.tls.domains[0].main=${TLS_DOMAIN:?set TLS_DOMAIN in the stack .env}
       - --entryPoints.websecure.http.tls.domains[0].sans=*.${TLS_DOMAIN}
+      # Host-tier wildcard for <usecase>.jarvis.tyriis.dev names (one-level wildcards do not
+      # cover sub-tiers). TLS_HOST_DOMAIN from the stack .env.
+      - --entryPoints.websecure.http.tls.domains[1].main=${TLS_HOST_DOMAIN:?set TLS_HOST_DOMAIN in the stack .env}
+      - --entryPoints.websecure.http.tls.domains[1].sans=*.${TLS_HOST_DOMAIN}
       # Docker provider
       - --providers.docker=true
       - --providers.docker.exposedByDefault=false

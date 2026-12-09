@@ -19,7 +19,7 @@ services:
     ports: !reset []
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.comfyui.rule=Host(`comfyui.tyriis.dev`)"
+      - "traefik.http.routers.comfyui.rule=Host(`comfyui.red.tyriis.dev`) || Host(`comfyui.tyriis.dev`)"
       - "traefik.http.routers.comfyui.entrypoints=websecure"
       - "traefik.http.services.comfyui.loadbalancer.server.port=8188"
 
@@ -32,6 +32,6 @@ services:
     ports: !reset []
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.gallery.rule=Host(`gallery.tyriis.dev`)"
+      - "traefik.http.routers.gallery.rule=Host(`gallery.red.tyriis.dev`) || Host(`gallery.tyriis.dev`)"
       - "traefik.http.routers.gallery.entrypoints=websecure"
       - "traefik.http.services.gallery.loadbalancer.server.port=8189"
