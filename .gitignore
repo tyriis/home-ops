@@ -41,7 +41,7 @@ hack/bin/
 # bootstrap helm charts
 kubernetes/**/bootstrap/**/charts
 
-# External agent skills (managed via skills-lock.json, install with: npx skills install)
+# External agent skills (managed via apm.yml, install with: apm install)
 # To track a self-maintained skill, add: !.agents/skills/<skill-name>
 .agents/skills/
 # Agent mirror links materialize into the repo root as symlinks into the
@@ -54,7 +54,6 @@ kubernetes/**/bootstrap/**/charts
 .slim/worktrees/
 .slim/worktrees.json
 # END oh-my-opencode-slim worktrees
-
 
 # APM dependencies
 apm_modules/

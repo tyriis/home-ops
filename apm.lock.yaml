@@ -1,8 +1,7 @@
 lockfile_version: '4'
-apm_version: 0.39.4
+apm_version: 0.40.0
 manifest_targets:
 - hermes
-- opencode
 dependencies:
 - repo_url: danyuchn/asd-ste100-skill
   name: asd-ste100
@@ -142,7 +141,6 @@ dependencies:
   - .agents/skills/gitops-repo-audit/scripts/check-deprecated.sh
   - .agents/skills/gitops-repo-audit/scripts/discover.sh
   - .agents/skills/gitops-repo-audit/scripts/validate.sh
-  - .opencode/agents/fluxcd.md
   deployed_file_hashes:
     .agents/skills/gitops-cluster-debug/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
     .agents/skills/gitops-cluster-debug/SKILL.md: sha256:6fd82cca3232318f7fed69041db95955e2d678ba8f04591fa46c4be72d3b6495
@@ -243,7 +241,6 @@ dependencies:
     .agents/skills/gitops-repo-audit/scripts/check-deprecated.sh: sha256:8804a3644f3424508bf5eb2f87a4068a4bebf15f93735db2d1cdce7812ff8821
     .agents/skills/gitops-repo-audit/scripts/discover.sh: sha256:8e6cd89dced83d615a064c223af5603684dee54b82e3e613215283ed0ce70741
     .agents/skills/gitops-repo-audit/scripts/validate.sh: sha256:f1daa176d97c54b70c15ad69c136aa8da1d2293528951d2cdaf3c5f85fadd32a
-    .opencode/agents/fluxcd.md: sha256:99a786c13ff65a5149b69bbeb7a550ab159557bf0ef7006b18e1c09c4db7200f
   content_hash: sha256:3eb9a9769a580cd5aea9ce42cf8a0df8dcaf0997de379ee8e744ac0453bc0040
   skill_subset:
   - gitops-cluster-debug
@@ -1287,15 +1284,6 @@ deployments:
   - fluxcd/agent-skills
   active_owner: fluxcd/agent-skills
   content_hash: sha256:f1daa176d97c54b70c15ad69c136aa8da1d2293528951d2cdaf3c5f85fadd32a
-- kind: project-relative
-  target: opencode
-  value: .opencode/agents/fluxcd.md
-  runtime: null
-  scope: project
-  owners:
-  - fluxcd/agent-skills
-  active_owner: fluxcd/agent-skills
-  content_hash: sha256:99a786c13ff65a5149b69bbeb7a550ab159557bf0ef7006b18e1c09c4db7200f
 mcp_omissions:
   flux-schema-catalog:
     declaration: sha256:e8b506786cadd41756feef95cbf1744409cbe4cab603ddd6b85554725e87fd7e

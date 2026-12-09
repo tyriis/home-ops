@@ -43,3 +43,5 @@
 "aqua:benbjohnson/litestream" = "0.5.19"
 # https://mise-versions.jdx.dev/tools/yq
 "aqua:mikefarah/yq" = "4.54.3"
+# https://mise-versions.jdx.dev/tools/apm
+"aqua:microsoft/apm" = "0.40.0"
