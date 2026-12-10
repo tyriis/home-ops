@@ -13,7 +13,18 @@ services:
   comfyui-nvidia:
     networks:
       - apps
-    scale: 0
+    scale: 1
+    # GPU 0 only — GPU 1 hosts the qwen4 LLM lane. Do not widen to `all`.
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=0
+    deploy:
+      resources:
+        reservations:
+          # `!override` replaces the blueprint's `count: all` reservation; merge would append.
+          devices: !override
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]
     # No host ports: Traefik reaches comfyui-nvidia:8188 over the shared `apps` network
     # (https://comfyui.red.tyriis.dev). `!reset` drops the ports inherited from the include.
     ports: !reset []
