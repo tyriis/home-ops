@@ -2,19 +2,10 @@
 # Host-process route. Backend dep: openchamber.service on jarvis binds
 # 172.17.0.1:3000 (docker0 host gateway) — host.docker.internal resolves to it.
 # Access stays gated by openchamber's --ui-password.
-# The *-legacy router keeps the pre-migration hostname alive; hits appear in the access
-# log as "openchamber-legacy@file" — the retirement gate is that line staying absent.
 http:
   routers:
     openchamber:
       rule: "Host(`openchamber.jarvis.tyriis.dev`)"
-      entryPoints:
-        - websecure
-      service: openchamber
-      tls:
-        certResolver: cf
-    openchamber-legacy:
-      rule: "Host(`openchamber.tyriis.dev`)"
       entryPoints:
         - websecure
       service: openchamber

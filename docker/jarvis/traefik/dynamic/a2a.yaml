@@ -1,19 +1,10 @@
 ---
 # Host-process route. Backend dep: Hermes A2A gateway on jarvis listens on
 # port 9900 — Traefik reaches the host via host.docker.internal.
-# The *-legacy router keeps the pre-migration hostname alive; hits appear in the access
-# log as "a2a-legacy@file" — the retirement gate is that line staying absent.
 http:
   routers:
     a2a:
       rule: "Host(`a2a.jarvis.tyriis.dev`)"
-      entryPoints:
-        - websecure
-      service: a2a
-      tls:
-        certResolver: cf
-    a2a-legacy:
-      rule: "Host(`jarvis-a2a.tyriis.dev`)"
       entryPoints:
         - websecure
       service: a2a
