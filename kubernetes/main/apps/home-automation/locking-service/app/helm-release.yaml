@@ -47,7 +47,7 @@ spec:
           app:
             image:
               repository: ghcr.io/tyriis/locking-service
-              tag: v0.2.0@sha256:87ae750d40465f3e58885002b386b99f452c4dc3695e4b9fa143712c550cf573
+              tag: v0.3.0@sha256:e277cee0a802cd929e970c4c6fd72316f35906326ce58e62af2e8c4703547c32
             env:
               NODE_ENV: production
               CONFIG_PATH: /config/configuration.yaml
