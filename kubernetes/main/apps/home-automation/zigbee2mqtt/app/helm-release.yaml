@@ -95,7 +95,7 @@ spec:
               ZIGBEE2MQTT_WS: ws://127.0.0.1:8080/api
             image:
               repository: ghcr.io/tyriis/zigbee2mqtt-exporter
-              tag: v0.4.0@sha256:0bae8a153d22bd5f2a21543e046f9376b295ee8faa64e992a9ef25375c1e4417
+              tag: v0.5.0@sha256:e0c925ce28db907c51c15f64ac92af4c8113800409e8559ff7a4a524c961ee78
             ports:
               - name: http-prom
                 containerPort: 3000
