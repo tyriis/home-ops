@@ -15,17 +15,12 @@ services:
       - apps
     scale: 0
     # No host ports: Traefik reaches comfyui-nvidia:8188 over the shared `apps` network
-    # (https://comfyui.tyriis.dev). `!reset` drops the ports inherited from the include.
+    # (https://comfyui.red.tyriis.dev). `!reset` drops the ports inherited from the include.
     ports: !reset []
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.comfyui.rule=Host(`comfyui.red.tyriis.dev`)"
       - "traefik.http.routers.comfyui.entrypoints=websecure"
-      # Legacy name runs as its own router: hits appear in the access log as
-      # "comfyui-legacy@docker" — the retirement gate is that line staying absent.
-      - "traefik.http.routers.comfyui-legacy.rule=Host(`comfyui.tyriis.dev`)"
-      - "traefik.http.routers.comfyui-legacy.entrypoints=websecure"
-      - "traefik.http.routers.comfyui-legacy.service=comfyui"
       - "traefik.http.services.comfyui.loadbalancer.server.port=8188"
 
   comfyui-gallery:
@@ -33,13 +28,10 @@ services:
       - apps
     scale: 0
     # No host ports: Traefik reaches comfyui-gallery:8189 over the shared `apps` network
-    # (https://gallery.tyriis.dev). `!reset` drops the ports inherited from the include.
+    # (https://gallery.red.tyriis.dev). `!reset` drops the ports inherited from the include.
     ports: !reset []
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.gallery.rule=Host(`gallery.red.tyriis.dev`)"
       - "traefik.http.routers.gallery.entrypoints=websecure"
-      - "traefik.http.routers.gallery-legacy.rule=Host(`gallery.tyriis.dev`)"
-      - "traefik.http.routers.gallery-legacy.entrypoints=websecure"
-      - "traefik.http.routers.gallery-legacy.service=gallery"
       - "traefik.http.services.gallery.loadbalancer.server.port=8189"
