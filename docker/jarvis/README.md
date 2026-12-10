@@ -45,5 +45,3 @@ curlimages/curl -sI http://host.docker.internal:3000` proves container→host re
   `traefik_config` volume). Both hosts may serve `*.tyriis.dev` — DNS decides which host
   receives which hostname's traffic.
 - WebSockets/SSE (terminal, event streams) pass Traefik natively. No extra route tuning is needed.
-- During the hostname migration the router also matches the legacy `openchamber.tyriis.dev`.
-  The old name retires once consumers and access logs are quiet.
