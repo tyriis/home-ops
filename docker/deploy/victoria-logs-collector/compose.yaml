@@ -26,7 +26,7 @@ services:
         max-size: 10m
         max-file: "3"
         labels: "com.docker.compose.service,com.docker.compose.image,cd.doco.deployment.config.target,org.opencontainers.image.title,org.opencontainers.image.version"
-    image: victoriametrics/vlagent:v1.55.0@sha256:8a021af6e46f9fda22d3c7b7152617ef4c55cccd34c855735697083cd9d52e5d
+    image: victoriametrics/vlagent:v1.56.0@sha256:e23adaea225dfbccb1c7667779e48389225b398570485b43d587e00c46312063
     mem_limit: 256m
     pids_limit: 128
     # Bridge network: the collector only needs outbound HTTPS to logs.techtales.io.
