@@ -40,7 +40,7 @@ spec:
           app:
             image:
               repository: ghcr.io/n8n-io/n8n
-              tag: 3.6.0@sha256:6e7c9eea59389c901c62f32fa1ff7485bf111d5d197d787ec4c4e82aa0575a3d
+              tag: 3.6.2@sha256:e6d17232954915cb69d6dbba17286bdb108a427ea31e550e0dc17dbb4f0f6f14
             envFrom:
               - secretRef:
                   name: n8n-env
