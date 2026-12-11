@@ -5,6 +5,7 @@
 ignore: |
   gotk-components.yaml
   *.sops.yaml
+  apm.lock.yaml
 extends: default
 # https://yamllint.readthedocs.io/en/stable/rules.html
 rules:
