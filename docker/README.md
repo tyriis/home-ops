@@ -118,7 +118,7 @@ Enforced by review, not by tooling:
   label list VictoriaLogs ships as attributes. It lives in the shared blueprint, so a new host inherits it.
 - **Bounded memory and pids.** Every service carries `mem_limit` and `pids_limit` in the shared blueprint,
   sized from measured `memory.peak` and `pids.current`, so one leaking container cannot take its host down.
-  Exempt on purpose: the GPU stacks (`ollama`, `unsloth`, `comfyui`) and `minio`, whose real footprint is
+  Exempt on purpose: the GPU stacks (`unsloth`, `comfyui`) and `minio`, whose real footprint is
   unknown or is ZFS cache rather than pressure. No CPU limits anywhere — the GPU hosts peak at 100 percent
   CPU and a cap would trade throughput for isolation. Docker defaults `memory-swap` to twice
   `mem_limit`, so these are soft caps until a service sets `memswap_limit` equal to `mem_limit`.
