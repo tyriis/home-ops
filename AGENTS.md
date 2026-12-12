@@ -5,10 +5,12 @@
 **BEFORE doing anything else — before reading files, asking questions, or starting any task — run this command:**
 
 ```bash
-ls .agents/skills/ 2>/dev/null || npx skills experimental_install
+ls .agents/skills/ 2>/dev/null || apm install
 ```
 
-Do NOT proceed until this has been executed and confirmed.
+`apm` ships with the repo toolchain. `.mise.toml` pins `aqua:microsoft/apm`. Run `mise install` once if the `apm` command is missing.
+
+Do NOT proceed until this command completes.
 
 After skills are installed, ask the user to restart the coding assistant.
 
@@ -46,12 +48,12 @@ After skills are installed, ask the user to restart the coding assistant.
 When using the `writing-plans` skill to generate an implementation plan or when writing specs:
 
 - **Git Commits in Plans**: Ensure the git commit commands specified in the plan STRICTLY follow the `GIT_COMMIT` rules.
-- **Spec Flexibility for Linters/Types**: Explicitly include a note in your plan that the implementer subagent is **authorized and expected** to add necessary type hints, docstrings, linting suppression comments,
+- **Spec Flexibility for Linters/Types**: Explicitly include a note in your plan. The implementer subagent is **authorized and expected** to add necessary type hints, docstrings, linting suppression comments,
   and repository configuration updates required to pass the project's CI, type-checkers, and linters.
 
 ### GITOPS_FIRST
 
-When asked to deploy a new application or change a configuration, modify the Flux manifests (HelmReleases, Kustomizations) rather than applying changes directly to the cluster. Manual `kubectl apply` commands should be avoided.
+When asked to deploy a new application or update a configuration, adjust the Flux manifests (HelmReleases, Kustomizations) rather than applying edits directly to the cluster. Manual `kubectl apply` commands should be avoided.
 
 ## COMMENTS
 
@@ -70,13 +72,13 @@ Comments are ANCHORS, not documentation. They mark things that need attention or
 - Explaining _why_ a change was made — that belongs in the commit message, not the file.
 - Section dividers, banner art, decorative rules.
 - Narrative "what this file does" headers — directory layout and filenames already say it.
-- Commented-out YAML kept "just in case" — delete it; git remembers.
+- Commented-out YAML kept "just in case" — delete it. Git remembers.
 
 ### RULES
 
-- **Never author or rewrite comments inside vendored/upstream default configs** (e.g. plugin `config.yml` shipped by upstream). They are upstream's; leave them untouched, including their style.
+- **Never author or rewrite comments inside vendored/upstream default configs** (e.g. plugin `config.yml` shipped by upstream). They are upstream's. Leave them untouched, including their style.
 - Prefer NO comment over a weak one. A file with zero comments is not under-documented.
-- Never add comments to satisfy a perceived "should be documented" instinct. This repo is manifests and config; git history is the documentation layer.
+- Never add comments to satisfy a perceived "should be documented" instinct. This repo is manifests and config. Git history is the documentation layer.
 
 ## Section 2: Repository Architecture & Directory Mapping
 
@@ -128,7 +130,7 @@ This includes `kustomization.yaml`, `namespace.yaml`, and the release manifest (
 
 When investigating a bug or regression, first check recent git history (last 20-30 commits)
 on the affected area to identify what changed. If the user says "it worked before",
-correlate the timeline of recent changes immediately before deep-diving into code/config.
+correlate the timeline of recent changes immediately before diving deep into code/config.
 
 ### PR WORKFLOW
 

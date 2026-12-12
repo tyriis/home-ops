@@ -1,0 +1,19 @@
+---
+name: home-ops
+version: 1.0.0
+targets: [agent-skills, hermes]
+dependencies:
+  apm:
+    # ste100
+    - git: danyuchn/asd-ste100-skill
+    # fluxcd
+    - git: fluxcd/agent-skills
+      skills:
+        - gitops-cluster-debug
+        - gitops-knowledge
+        - gitops-repo-audit
+executables:
+  deny:
+    fluxcd/agent-skills:
+      hooks: true
+      mcp: true
