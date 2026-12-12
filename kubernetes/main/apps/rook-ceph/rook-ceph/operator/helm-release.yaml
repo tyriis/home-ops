@@ -19,9 +19,6 @@ spec:
   uninstall:
     keepHistory: false
   values:
-    csi:
-      serviceMonitor:
-        enabled: true
     # enableDiscoveryDaemon: true
     image:
       repository: ghcr.io/rook/ceph
