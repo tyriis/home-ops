@@ -152,6 +152,10 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /app/cache
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
       data:
         type: emptyDir
         globalMounts:
