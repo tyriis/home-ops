@@ -148,6 +148,10 @@ spec:
         accessMode: ReadWriteOnce
         storageClass: nfs-truenas
         size: 10Gi
+      cache:
+        type: emptyDir
+        globalMounts:
+          - path: /app/cache
       data:
         type: emptyDir
         globalMounts:
