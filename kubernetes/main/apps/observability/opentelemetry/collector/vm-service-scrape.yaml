@@ -10,8 +10,9 @@ spec:
       - observability
   selector:
     matchLabels:
-      app.kubernetes.io/name: otel-collector
+      app.kubernetes.io/name: opentelemetry-collector
       app.kubernetes.io/managed-by: opentelemetry-operator
+      operator.opentelemetry.io/collector-monitoring-service: Exists
   endpoints:
     - port: monitoring
       interval: 30s
