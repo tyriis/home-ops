@@ -5,9 +5,6 @@ kind: HelmRelease
 metadata:
   name: kube-prometheus-stack
 spec:
-  dependsOn:
-    - name: local-hostpath
-      namespace: democratic-csi
   interval: 30m
   chart:
     spec:
