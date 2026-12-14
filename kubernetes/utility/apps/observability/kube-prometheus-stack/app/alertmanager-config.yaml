@@ -25,8 +25,8 @@ spec:
       - receiver: discord
         matchers:
           - name: severity
-            value: critical
-            matchType: "="
+            value: "critical|error"
+            matchType: "=~"
   inhibitRules:
     - equal:
         - "alertname"
@@ -48,7 +48,6 @@ spec:
             name: alertmanager-discord
             key: DISCORD_WEBHOOK_URL
           message: |-
-            {{ range .Alerts -}}
-            **{{ .Status | toUpper }}** {{ .Labels.alertname }}{{ if .Labels.severity }} (`{{ .Labels.severity }}`){{ end }}
-            {{ if .Annotations.summary }}{{ .Annotations.summary }}{{ else if .Annotations.description }}{{ .Annotations.description }}{{ else }}{{ .Annotations.message }}{{ end }}
-            {{ end }}
+            **[{{ .Status | toUpper }}:{{ len .Alerts }}]** {{ .CommonLabels.alertname }}
+            {{ range .Alerts }}{{ $text := or .Annotations.summary .Annotations.description .Annotations.message }}{{ if $text }}
+            {{ if .Labels.severity }}`{{ .Labels.severity }}` {{ end }}{{ $text }}{{ end }}{{ end }}
