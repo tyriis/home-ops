@@ -226,6 +226,63 @@ spec:
                 memory: 64Mi
               limits:
                 memory: 512Mi
+          serve:
+            command: ["hermes"]
+            args:
+              ["serve", "--host", "0.0.0.0", "--port", "9119", "--skip-build"]
+            image: *image # same digest as app above, so Renovate bumps one place
+            ports:
+              - name: serve
+                containerPort: 9119
+                protocol: TCP
+            env:
+              HOME: *home
+              HERMES_HOME: /opt/data
+              HERMES_WRITE_SAFE_ROOT: /opt/data
+              HERMES_DISABLE_LAZY_INSTALLS: "true"
+              # Drives the OIDC redirect URI; without it Hermes derives it from
+              # the request headers, which behind Envoy yields http:// and a
+              # redirect URI Pocket-ID rejects.
+              HERMES_DASHBOARD_PUBLIC_URL: "https://${AGENT_NAME}-backend.techtales.io"
+            envFrom:
+              - secretRef:
+                  name: ${APP}-serve-secret
+            probes:
+              liveness: &serveProbes
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 9119
+                  initialDelaySeconds: 10
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness: *serveProbes
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 9119
+                  initialDelaySeconds: 10
+                  periodSeconds: 10
+                  failureThreshold: 60
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              runAsNonRoot: true
+              runAsUser: 10000
+              runAsGroup: 10000
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
     service:
       app:
         ports:
@@ -234,6 +291,8 @@ spec:
           webui:
             port: 8787
             primary: true
+          serve:
+            port: 9119
     route:
       webui:
         annotations:
@@ -249,6 +308,28 @@ spec:
           - name: envoy
             namespace: networking
             sectionName: https
+      serve:
+        annotations:
+          external-dns/unifi: "true"
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/description: Hermes Serve Backend
+          gethomepage.dev/group: Agents
+          gethomepage.dev/icon: sh-hermes-agent-light
+          gethomepage.dev/name: ${AGENT_NAME} serve backend
+        hostnames:
+          - "${AGENT_NAME}-backend.techtales.io"
+        parentRefs:
+          - name: envoy
+            namespace: networking
+            sectionName: https
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /
+            backendRefs:
+              - identifier: app
+                port: 9119
     persistence:
       configmap:
         type: configMap
@@ -276,6 +357,8 @@ spec:
               - path: *home
             webui:
               - path: *home
+            serve:
+              - path: /opt/data
       run:
         type: emptyDir
         advancedMounts:
@@ -291,6 +374,8 @@ spec:
             app:
               - path: /tmp
             webui:
+              - path: /tmp
+            serve:
               - path: /tmp
       agent-src:
         type: emptyDir
