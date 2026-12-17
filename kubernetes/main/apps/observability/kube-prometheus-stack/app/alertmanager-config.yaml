@@ -10,7 +10,6 @@ spec:
     groupInterval: 5m
     groupWait: 30s
     receiver: "null"
-    # receiver: discord
     repeatInterval: 6h
     routes:
       - receiver: "null"
@@ -32,11 +31,11 @@ spec:
           - name: alertname
             value: InfoInhibitor
             matchType: "="
-      # - receiver: discord
-      #   matchers:
-      #     - name: severity
-      #       value: critical
-      #       matchType: "="
+      - receiver: discord
+        matchers:
+          - name: severity
+            value: "critical|error"
+            matchType: "=~"
   inhibitRules:
     - equal:
         - "alertname"
@@ -51,23 +50,13 @@ spec:
           matchType: "="
   receivers:
     - name: "null"
-    # - name: discord
-    #   slackConfigs:
-    #     - channel: "#flux-system"
-    #       iconURL: https://avatars3.githubusercontent.com/u/3380462
-    #       username: Prometheus
-    #       sendResolved: true
-    #       title: >-
-    #         [{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}]
-    #         {{ if ne .CommonAnnotations.summary ""}}{{ .CommonAnnotations.summary }}{{ else }}{{ .CommonLabels.alertname }}{{ end }}
-    #       text: >-
-    #         {{ range .Alerts -}}
-    #         **Alert:** {{ .Annotations.title }}{{ if .Labels.severity }} - `{{ .Labels.severity }}`{{ end }}
-    #         **Description:** {{ if ne .Annotations.description ""}}{{ .Annotations.description }}{{else}}N/A{{ end }}
-    #         **Details:**
-    #           {{ range .Labels.SortedPairs }} • *{{ .Name }}:* `{{ .Value }}`
-    #           {{ end }}
-    #         {{ end }}
-    # - name: discord
-    #   webhookConfigs:
-    #     - url: "http://alertmanager-discord.observability.svc.cluster.local:9094"
+    - name: discord
+      discordConfigs:
+        - sendResolved: true
+          apiURL:
+            name: alertmanager-discord
+            key: DISCORD_WEBHOOK_URL
+          message: |-
+            **[{{ .Status | toUpper }}:{{ len .Alerts }}]** {{ .CommonLabels.alertname }}
+            {{ range .Alerts }}{{ $text := or .Annotations.summary .Annotations.description .Annotations.message }}{{ if $text }}
+            {{ if .Labels.severity }}`{{ .Labels.severity }}` {{ end }}{{ $text }}{{ end }}{{ end }}
