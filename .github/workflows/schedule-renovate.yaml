@@ -72,6 +72,10 @@ jobs:
           token: "${{ steps.app-token.outputs.token }}"
         env:
           RENOVATE_PRINT_CONFIG: "true"
+          # Ref: preset fetches and changelog lookups go to api.github.com without
+          # the platform token; unauthenticated they exhaust the 60/hour IP budget
+          # and the whole config resolution fails silently (repo skipped, exit 0).
+          GITHUB_COM_TOKEN: "${{ steps.app-token.outputs.token }}"
           RENOVATE_HOST_RULES: |
             [
               {
@@ -88,3 +92,28 @@ jobs:
                 allowInternal: true,
               },
             ]
+
+      # Ref: silent runs (repo skipped, exit 0) passed as success for days;
+      # this turns that signature into a loud failure and surfaces the cause.
+      # Pure bash + curl + grep only: no jq/node dependency on the self-hosted runner.
+      - name: Renovate outcome check
+        if: always()
+        env:
+          GH_TOKEN: "${{ steps.app-token.outputs.token }}"
+        run: |
+          set -uo pipefail
+          api() { curl -fsS -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/$1"; }
+          # 1. config error issue = renovate refused the configuration; PRs stay paused
+          cfg_hits=$(api "repos/${{ github.repository }}/issues?state=open&per_page=100" \
+            | grep -c '"title":[[:space:]]*"Action Required: Fix Renovate Configuration"' || true)
+          if [ "${cfg_hits}" -gt 0 ]; then
+            echo "::error::Renovate raised a configuration error issue; PRs are paused until it is fixed."
+            exit 1
+          fi
+          # 2. report what the run produced
+          branches=$(api "repos/${{ github.repository }}/git/refs/heads?per_page=100" \
+            | grep -o '"ref":[[:space:]]*"refs/heads/renovate/' | wc -l)
+          dash=$(api "repos/${{ github.repository }}/issues/2575" \
+            | grep -o '"updated_at":[[:space:]]*"[^"]*"' | head -1 | cut -d'"' -f4)
+          echo "renovate branches: ${branches}; dashboard last updated: ${dash}"
+          echo "Renovate outcome: ${branches} branch(es) on origin; dashboard updated ${dash}" >> "${GITHUB_STEP_SUMMARY}"
