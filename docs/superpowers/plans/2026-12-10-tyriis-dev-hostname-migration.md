@@ -4,7 +4,7 @@
 > legacy names NXDOMAIN, the eight usecase records resolve, 100% Terraform-managed (the user
 > deleted the five UI-created records directly in the UniFi UI, no import needed). home-ops
 > #12442 (merged 00:22Z) deleted the red legacy routers. Remaining: jarvis legacy routers +
-> cert-domain shrink, red volume prune. ADR 0029 governs the naming convention.
+> cert-domain shrink, red volume prune. ADR 0030 governs the naming convention.
 
 Goal: every surviving service on jarvis becomes `<usecase>.jarvis.tyriis.dev`, on red
 `<usecase>.red.tyriis.dev`. The migration drops ollama, unsloth and jupyter entirely (DNS +
@@ -78,7 +78,7 @@ openchamber,hermes-web}.yaml`. Both shims carry dual wildcard pairs (`TLS_DOMAIN
 - **Host scripts / UI:** `~/.local/bin/red-proximity.sh` and streamdeck `daemon.py` →
   `red.tyriis.dev`. Skills `home-ops-doco-cd`, `home-ops-docker-lane-traefik`,
   `unifi-dns-records` updated.
-- **Docs:** `docker/red/README.md`, `docker/jarvis/README.md`, ADR 0011 (superseded), ADR 0029.
+- **Docs:** `docker/red/README.md`, `docker/jarvis/README.md`, ADR 0011 (superseded), ADR 0030.
 
 ## Phases
 
