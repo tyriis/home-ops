@@ -94,26 +94,41 @@ jobs:
             ]
 
       # Ref: silent runs (repo skipped, exit 0) passed as success for days;
-      # this turns that signature into a loud failure and surfaces the cause.
+      # this fails on the zero-output signature and surfaces the cause.
       # Pure bash + curl + grep only: no jq/node dependency on the self-hosted runner.
       - name: Renovate outcome check
         if: always()
         env:
           GH_TOKEN: "${{ steps.app-token.outputs.token }}"
         run: |
-          set -uo pipefail
-          api() { curl -fsS -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/$1"; }
-          # 1. config error issue = renovate refused the configuration; PRs stay paused
-          cfg_hits=$(api "repos/${{ github.repository }}/issues?state=open&per_page=100" \
-            | grep -c '"title":[[:space:]]*"Action Required: Fix Renovate Configuration"' || true)
-          if [ "${cfg_hits}" -gt 0 ]; then
+          set -euo pipefail
+          api() {
+            local url="https://api.github.com/$1"
+            curl -fsS --connect-timeout 10 --max-time 30 \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "$url"
+          }
+          # 1. config error issue = renovate refused the configuration; PRs stay paused.
+          # Scoped search avoids the issues-list page cap.
+          hits=$(api "search/issues?q=repo:tyriis/home-ops+is:open+%22Action+Required%3A+Fix+Renovate+Configuration%22+in:title" \
+            | grep -o '"total_count":[[:space:]]*[0-9]*' | cut -d: -f2)
+          if [ "${hits}" -gt 0 ]; then
             echo "::error::Renovate raised a configuration error issue; PRs are paused until it is fixed."
             exit 1
           fi
-          # 2. report what the run produced
-          branches=$(api "repos/${{ github.repository }}/git/refs/heads?per_page=100" \
-            | grep -o '"ref":[[:space:]]*"refs/heads/renovate/' | wc -l)
+          # 2. prefix-scoped branch count: renovate refs only, no page cap.
+          # || true keeps grep's zero-match exit from killing the pipeline under pipefail.
+          branches=$(api "repos/${{ github.repository }}/git/matching-refs/heads/renovate" \
+            | { grep -o '"ref":[[:space:]]*"refs/heads/renovate/' || true; } | wc -l)
+          # 3. dashboard freshness: any run that changes something updates the dashboard.
           dash=$(api "repos/${{ github.repository }}/issues/2575" \
             | grep -o '"updated_at":[[:space:]]*"[^"]*"' | head -1 | cut -d'"' -f4)
           echo "renovate branches: ${branches}; dashboard last updated: ${dash}"
           echo "Renovate outcome: ${branches} branch(es) on origin; dashboard updated ${dash}" >> "${GITHUB_STEP_SUMMARY}"
+          # 4. fail on the observed silent signature: no renovate activity and a stale dashboard.
+          age_days=$(( ( $(date +%s) - $(date -d "${dash}" +%s) ) / 86400 ))
+          if [ "${branches}" -eq 0 ] && [ "${age_days}" -gt 3 ]; then
+            echo "::error::Renovate produced no branches and the dashboard is ${age_days} days stale; the scheduled job is not working."
+            exit 1
+          fi
