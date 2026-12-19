@@ -37,6 +37,14 @@
   },
   packageRules: [
     {
+      description: "Harbor registry down (NAS outage): skip harbor images so one dead lookup does not abort the whole run",
+      // harbor-registry cannot mount its nfs-truenas PVC while nas.techtales.io is down, so every
+      // harbor.techtales.io lookup 502s and renovate aborts the entire repository on external-host-error.
+      // Remove this rule once the harbor-registry pod is Ready and harbor.techtales.io serves again.
+      matchPackageNames: ["/^harbor\\.techtales\\.io\\//"],
+      enabled: false,
+    },
+    {
       description: "do not automerge silo",
       matchDepNames: ["pgsty/silo"],
       matchUpdateTypes: ["major", "minor", "patch", "digest"],
