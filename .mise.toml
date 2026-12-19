@@ -4,7 +4,7 @@
 
 [tools]
 # https://mise-versions.jdx.dev/tools/vcluster
-"aqua:loft-sh/vcluster" = "0.38.0"
+"aqua:loft-sh/vcluster" = "0.38.1"
 # https://mise-versions.jdx.dev/tools/age
 "aqua:FiloSottile/age" = "1.4.0"
 # https://mise-versions.jdx.dev/tools/direnv
