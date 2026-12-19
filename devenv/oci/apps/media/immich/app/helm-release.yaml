@@ -117,7 +117,7 @@ spec:
           app:
             image:
               repository: ghcr.io/dragonflydb/dragonfly
-              tag: v2.2.0@sha256:563b19c32763003629516770f6123fbd04b18eaa4946d24f51394a9239652dfa
+              tag: v2.2.1@sha256:5fb33b152ccf54d304e1914cb6b94e0a18f06a70140762f50ed51a63de49c858
             args:
               - --cluster_mode=emulated
               - --default_lua_flags=allow-undeclared-keys
