@@ -1,0 +1,47 @@
+---
+# project_directory: . keeps relative paths in the shared compose resolving against
+# this host dir — see docker/README.md
+include:
+  - path: ../../deploy/victoria-logs-collector/compose.yaml
+    project_directory: .
+
+services:
+  vlagent:
+    hostname: nas
+    cap_add:
+      - DAC_READ_SEARCH
+    env_file:
+      - ${SOPS_ENV_FILE:-sops.env}
+    command:
+      - -envflag.enable=true
+      - -httpListenAddr=:9500
+      - -remoteWrite.url=https://logs.techtales.io/insert/jsonline?_stream_fields=hostname%2Capp&_msg_field=log
+      - -remoteWrite.format=jsonline
+      - "-remoteWrite.headers=Authorization: Bearer ***}"
+      - -remoteWrite.tmpDataPath=/var/lib/vlagent/pending
+      - -remoteWrite.maxDiskUsagePerURL=1GB
+      - -fileCollector.checkpointsPath=/var/lib/vlagent/file-checkpoints.json
+      - -fileCollector.streamFields=hostname,app,attrs.com.docker.compose.service
+      # Host syslog (journald forwarded via rsyslog, docker-lane baseline).
+      # Glob pattern (messages*) is REQUIRED — see bifrost README, "Log shipping".
+      - -fileCollector.glob=/var/log/messages*
+      - '-fileCollector.extraFields={"app":"syslog"}'
+      # Container stdout (json-file is the NixOS daemon default; attrs embedded by
+      # Docker carry the compose labels — same shape as bifrost/synology/truenas).
+      # Docker data-root on the USB 870 EVO fast pool (nas.nix daemon.settings).
+      - -fileCollector.glob=/host/containers/*/*-json.log
+      - '-fileCollector.extraFields={"app":"containers"}'
+      # Audit logs (auditd writes to /var/log/audit/audit.log, hardening.nix).
+      - -fileCollector.glob=/var/log/audit/audit.log
+      - '-fileCollector.extraFields={"app":"audit"}'
+    volumes:
+      - /var/log:/var/log:ro
+      # Docker data root on the fast pool (nas.nix daemon.settings data-root).
+      - /mnt/fast/docker/containers:/host/containers:ro
+      - data:/var/lib/vlagent
+
+volumes:
+  data:
+    external: ${VOLUME_EXTERNAL:-false}
+    name: ${VOLUME_NAME:-victoria-logs-collector_data}
+    driver: ${VOLUME_DRIVER:-local}
