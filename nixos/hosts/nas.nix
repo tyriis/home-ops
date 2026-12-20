@@ -103,7 +103,7 @@
   };
   services.zfs.autoScrub = {
     enable = true;
-    interval = [ "Sun" ];                          # weekly, low sun
+    interval = "weekly";                           # low-sun weekly scrub
   };
 
   # ---------------------------------------------------------------- knfsd
