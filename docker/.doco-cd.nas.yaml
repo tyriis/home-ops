@@ -4,9 +4,15 @@
 # intentionally absent (exit-node duty lives on bifrost). olah is retired
 # (unmaintained, CVE-laden builds; data wiped).
 #
-# Stack-by-stack rollout: this PR ships observability first (vl-collector).
-# The remaining stacks (traefik, node-exporter, arcane-agent, minio, vmagent)
-# will follow in subsequent PRs as their secrets are provided.
+# Stack-by-stack rollout: observability is shipped (victoria-logs-collector,
+# vmagent, node-exporter). The remaining stacks (traefik, arcane-agent, minio)
+# follow in subsequent PRs as their secrets are provided.
 ---
 name: victoria-logs-collector
 working_dir: docker/nas/victoria-logs-collector
+---
+name: node-exporter
+working_dir: docker/nas/node-exporter
+---
+name: vmagent
+working_dir: docker/nas/vmagent
