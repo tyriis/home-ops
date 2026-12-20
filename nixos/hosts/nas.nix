@@ -46,36 +46,53 @@
   # useDHCP=false ONLY the two explicit units below exist.
   networking.useDHCP = false;
 
-  # NIC facts verified live on this chassis 2026-12-20 (ISO session):
-  #   enp2s0 c8:ff:bf:00:ef:da — holds the UniFi "nas" lease 192.168.100.2
-  #   enp3s0 c8:ff:bf:00:ef:db — got .90 by DHCP under the ISO (default
-  #           networkd DHCP hits both NICs); production silences it.
-  # Names are stable PCI names — no .link renaming (bifrost renamed only
-  # because its BIOS-name was ugly; these are already honest).
-  systemd.network.networks."40-enp2s0" = {
-    matchConfig.Name = "enp2s0";
-    networkConfig.DHCP = "yes";
+  # ---------------------------------------------------------------- network
+  # LACP bond (user decision 2026-12-20): two Intel I226-V enp2s0/enp3s0
+  # (c8:ff:bf:00:ef:da / …ef:db, hardware-verified) into bond0, mode
+  # 802.3ad. PREREQUISITE: both UniFi switch ports set to the SAME LACP
+  # port profile BEFORE first boot — 802.3ad against unconfigured ports
+  # means NO carrier, and there is no LACP fallback in networkd.
+  # bond0 MAC = lowest slave MAC = …ef:da => UniFi reservation .2 follows.
+  # Hash policy left at networkd default; revisit layer3+4 once real
+  # multi-client load says the default hashes badly.
+  # ONE kernelModules assignment for the whole host (duplicate attrset
+  # fields are a syntax error in a single module file): bonding for the
+  # LACP below, zfs for the pool.
+  boot.kernelModules = [ "bonding" "zfs" ];
+  systemd.network.netdevs."10-bond0" = {
+    netdevConfig = { Name = "bond0"; Kind = "bond"; };
+    bondConfig = {
+      Mode = "802.3ad";
+      MIIMonitorSec = "100ms";
+      LACPTransmitRate = "fast";
+    };
   };
-  systemd.network.networks."40-enp3s0-idle" = {
+  systemd.network.networks."40-slave-enp2s0" = {
+    matchConfig.Name = "enp2s0";
+    networkConfig.Bond = "bond0";
+  };
+  systemd.network.networks."40-slave-enp3s0" = {
     matchConfig.Name = "enp3s0";
-    # Explicitly unaddressed: higher priority (40 > 50-default) with DHCP
-    # off. Reserved for LACP or a backup VLAN — an idle NIC is a working NIC.
-    networkConfig.DHCP = "no";
+    networkConfig.Bond = "bond0";
+  };
+  systemd.network.networks."40-bond0" = {
+    matchConfig.Name = "bond0";
+    networkConfig.DHCP = "ipv4";
   };
 
   # Initrd SSH escape lane (docker-lane, port 2222) is blind without the
   # NIC driver in stage 1 — bifrostix proved it (e1000e). VERIFIED ON
   # HARDWARE 2026-12-20: both NICs are Intel I226-V [8086:125c] rev 04,
-  # driver igc (lspci + ethtool from the ISO session). r8169 would have
-  # been the wrong bet — no driver, no initrd link, no 2222.
-  boot.initrd.kernelModules = [ "igc" ];
+  # driver igc (lspci + ethtool from the ISO session). The initrd reuses
+  # the system .network units, so escape-lane ssh lands on bond0 — the
+  # bonding module must be in stage 1 too, or stage-1 has no link.
+  boot.initrd.kernelModules = [ "igc" "bonding" ];
 
   # ---------------------------------------------------------------- ZFS core
   boot.supportedFilesystems = [ "zfs" ];
   # Stable hostId for pool reservations (multi-host safety when the
   # rotation vaults are ever attached to another machine — never at once).
   networking.hostId = "a2939797";   # generated 2026-12-20, urandom
-  boot.kernelModules = [ "zfs" ];
   boot.kernel.sysctl = {
     # ARC ceiling: 32 GiB box, keep ~8 GiB for knfsd + silo + doco-cd + OS.
     # The old box's 22 GiB ARC "pressure" was just ARC doing ARC things.
