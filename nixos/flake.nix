@@ -17,9 +17,9 @@
             ./hosts/bifrost.nix
           ];
         };
-        # DRAFT — not buildable until hardware-nas.nix is regenerated from
-        # the installer and REPLACE- placeholders are filled. Do not deploy
-        # before the nixos-zfs-nas Phase-1 order has been followed.
+        # NAS storage lane (ADR-0031). Config filled from the live
+        # installer session 2026-12-20; install via nixos-install --flake
+        # per scratch/nas-install-runbook.md.
         nas = nixpkgs.lib.nixosSystem {
           system = "x86_64-linux";
           modules = [
