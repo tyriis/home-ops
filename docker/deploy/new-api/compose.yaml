@@ -76,7 +76,7 @@ services:
   # First deploy: the state volume is created root-owned — chown it to the
   # service UID once, exactly like the data volume above.
   litestream:
-    image: litestream/litestream:0.5.20@sha256:00726891c509f50e16b264e293fcf2e0b4d7987d2bb9269825a096caaf3836ec
+    image: litestream/litestream:0.5.21@sha256:4686d16068517203bb4646eb129d49fce88a5ff362dc9b304ff1ca23623a8f9d
     container_name: ${LITESTREAM_CONTAINER_NAME:-new-api-litestream}
     command: ["replicate", "-config", "/etc/litestream.yml"]
     env_file:
