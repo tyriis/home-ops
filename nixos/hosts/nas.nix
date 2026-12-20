@@ -26,6 +26,13 @@
 #     raidz2 <4x WD80EFPX by-id> log <boot-nvme-slog-part>
 #   then per-dataset: atime=off xattr=sa acltype=posixacl(csi,minio)
 #                     compression=lz4|zstd recordsize=1M|128K
+#                     ENCRYPTED (2026-12-20): every dataset carries
+#                     encryption=aes-256-gcm keyformat=passphrase
+#                     keylocation=file:///var/lib/zfs-keys/<pool>.key
+#                     (0600, root-only; protects pool-only theft, NOT a
+#                     stolen chassis — off-box copies stay the real
+#                     boundary; passphrases escrowed in password manager
+#                     + printed copy, held by tyriis)
 #
 #   zpool create -o ashift=12 -o autotrim=on fast \
 #     /dev/disk/by-id/ata-Samsung_SSD_870_EVO_500GB_S6PYNL0TB36798Y
