@@ -44,7 +44,7 @@ services:
       # Docker provider
       - --providers.docker=true
       - --providers.docker.exposedByDefault=false
-      # File provider: host (non-Docker) services, e.g. agentix-a2a.jazzlyn.dev -> host :9900
+      # File provider: host (non-Docker) services, e.g. a2a.agentix.jazzlyn.dev -> host :9900
       - --providers.file.directory=/etc/traefik/dynamic
       - --providers.file.watch=true
       # Resolve non-Docker proxy targets via the host resolver; host.docker.internal then
