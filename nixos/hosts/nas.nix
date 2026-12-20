@@ -1,0 +1,143 @@
+# nas — Aoostar WTR Pro (Ryzen 7 5825U, 32 GB Crucial DIMM memtest-green
+# 2026-12-19, 4x WD Red Plus WD80EFPX, boot NVMe WD Black 256G).
+# Successor of the retired TrueNAS box. Pure storage lane: ZFS + knfsd +
+# silo S3 under doco-cd. Immich SERVER stays on the main cluster.
+#
+# DECISION 2026-12-20: TrueNAS donor boot ABANDONED. No final config save,
+# no scrub of the old pool — the keep-set certification ('keep-set
+# full-read clean, 2026-12-20', external1 disk) stands as the sole gate
+# destroying tank. Old pool + boot-pool are simply overwritten.
+# MINIMAL BY DECISION: no impermanence on this host (bifrost's
+# bifrost-fs.nix is NOT mirrored) — plain btrfs root. Required surface:
+# ZFS + knfsd + docker host via the shared docker-lane + hardening
+# modules; root SSH with the jarvis TPM key comes from docker-lane
+# (login parity with bifrost, port 22 + initrd escape on 2222).
+#
+# INVARIANTS (zero-change contract with cluster consumers):
+#   - hostname/IP: nas.techtales.io / 192.168.100.2 (UniFi reservation)
+#   - pool name "tank", mountpoint /mnt/tank — exports keep /mnt/tank/...
+#   - dataset uids/gids as restored (rsync kept them; do not chown)
+#
+# POOL CREATION is installer-time, NOT declarative (NixOS imports, never
+# creates). Run from the NixOS live ISO (runbook: scratch/nas-install-
+# runbook.md; exact by-id paths verified 2026-12-19 there):
+#
+#   zpool create -o ashift=12 -o autotrim=on tank \
+#     raidz2 <4x WD80EFPX by-id> log <boot-nvme-slog-part>
+#   then per-dataset: atime=off xattr=sa acltype=posixacl(csi,minio)
+#                     compression=lz4|zstd recordsize=1M|128K
+#
+# SPECIAL VDEV: REJECTED for this chassis (2026-12-19 field decision) —
+# no controller-independent USB port pair exists, and a special vdev that
+# shares both members with one controller/one cable is a pool-killer
+# wearing a seatbelt. Plain raidz2 + SLOG is the design. Do not revisit
+# unless the special pair lands on genuinely independent controllers.
+#   SLOG = 20G partition on the boot NVMe (accepted: boot+SLOG coupling is
+#   cheap — OS is a declarative rebuild, worst case a few sync txgs;
+#   boot+special would have been forbidden).
+{ ... }:
+{
+  imports = [ ./hardware-nas.nix ];
+
+  networking.hostName = "nas";
+  networking.useNetworkd = true;
+
+  # One addressing source per link: the network. UniFi controller entry
+  # "nas" holds the fixed lease for this MAC at 192.168.100.2.
+  systemd.network.links."10-eno1-name" = {
+    matchConfig.MACAddress = "REPLACE-MAC-eno1";   # read at first boot
+    linkConfig.Name = "eno1";
+  };
+  # Second 2.5G NIC (eno2) stays unconfigured until a real need (LACP or
+  # dedicated backup VLAN). An idle NIC is a working NIC.
+
+  # Initrd SSH escape lane (docker-lane, port 2222) is blind without the
+  # NIC driver in stage 1 — bifrostix proved it (e1000e). WTR Pro's 2.5GbE
+  # is Realtek RTL8125-class => r8169 (same silicon family bifrost names);
+  # CONFIRM at first boot with `lspci -nn | grep -i eth` and correct here
+  # if the board differs.
+  boot.initrd.kernelModules = [ "r8169" ];
+
+  # ---------------------------------------------------------------- ZFS core
+  boot.supportedFilesystems = [ "zfs" ];
+  # Stable hostId for pool reservations (multi-host safety when the
+  # rotation vaults are ever attached to another machine — never at once).
+  networking.hostId = "a2939797";   # generated 2026-12-20, urandom
+  boot.kernelModules = [ "zfs" ];
+  boot.kernel.sysctl = {
+    # ARC ceiling: 32 GiB box, keep ~8 GiB for knfsd + silo + doco-cd + OS.
+    # The old box's 22 GiB ARC "pressure" was just ARC doing ARC things.
+    "zfs.zfs_arc_max" = 25769803776;               # 24 GiB
+    "zfs.zfs_arc_min" = 4294967296;                # 4 GiB floor
+    # knfsd threads: enough for jellyfin/immich bursts at 2.5GbE wire speed.
+    "sunrpc.tcp_max_slot_table_entries" = "128";
+  };
+  services.zfs.autoScrub = {
+    enable = true;
+    interval = [ "Sun" ];                          # weekly, low sun
+  };
+
+  # ---------------------------------------------------------------- knfsd
+  # In-kernel NFS server belongs to the OS, not doco-cd. Exports replicate
+  # the old TrueNAS contract. no_root_squash is REQUIRED for csi-nfs
+  # provisioning; sec=sys mirrors the old config (LAN-trusted segment).
+  # Fixed ports so hardening.nix nftables accepts only what it names.
+  services.nfs.server = {
+    enable = true;
+    # sync: NFS clients must get committed-to-disk semantics; SLOG exists
+    # to make sync cheap. no_subtree_check: dataset renames must not
+    # invalidate client filehandles.
+    exports = ''
+      /mnt/tank/media        192.168.100.0/24(fsid=1,rw,sync,no_subtree_check,sec=sys,no_root_squash)
+      /mnt/tank/immich-originals 192.168.100.0/24(fsid=2,rw,sync,no_subtree_check,sec=sys,no_root_squash)
+      /mnt/tank/fotos        192.168.100.0/24(fsid=3,rw,sync,no_subtree_check,sec=sys,no_root_squash)
+      /mnt/tank/home         192.168.100.0/24(fsid=4,rw,sync,no_subtree_check,sec=sys,no_root_squash)
+      /mnt/tank/public       192.168.100.0/24(fsid=5,rw,sync,no_subtree_check,sec=sys,no_root_squash)
+      /mnt/tank/syncthing    192.168.100.0/24(fsid=6,rw,sync,no_subtree_check,sec=sys,no_root_squash)
+      /mnt/tank/csi          192.168.100.0/24(fsid=7,rw,sync,no_subtree_check,sec=sys,no_root_squash)
+    '';
+  };
+  # fsid=7 for csi: the dataset carries NO restored data (drop decided
+  # 2026-12-19) but the utility-cluster PVs (harbor x3, pocket-id) mount
+  # paths under it — they re-accumulate into a fresh empty tree. Exporting
+  # it is what makes the csi drop painless; olah stays absent and its
+  # consumers must not be re-pointed here.
+
+  # ---------------------------------------------------------------- datasets
+  # Declared as data (single source of truth for audits); an idempotent
+  # ensure-datasets script creates/matches properties at first boot.
+  # name             recordsize  compression  purpose
+  # media            1M          lz4          video library (jellyfin/plex)
+  # immich-originals 1M          lz4          immich originals (server NOT here)
+  # fotos            1M          lz4          family photo archive
+  # minio            1M          zstd         silo S3 objects (via docker)
+  # home             128K        lz4          csi-style volume data
+  # public           128K        lz4
+  # syncthing        128K        lz4
+  # csi              128K        lz4          empty; harbor/pocket-id remount targets
+  # docker           128K        zstd         docker data-root (EXCLUDE from snapshots)
+  # pool-wide: atime=off, xattr=sa (set at create); acltype=posixacl on
+  # csi + minio (harbor ACL semantics); mountpoint under /mnt/tank.
+
+  # ---------------------------------------------------------------- S3 lane
+  # silo (pgsty/silo) runs under doco-cd like every compose workload; the
+  # bucket-key / root credentials follow the proven truenas/synology
+  # sops.env pattern. Host-side this needs ONLY the minio dataset (above)
+  # + data plane: docker data-root on tank/docker, host networking for
+  # 9000/9001. Compose lives in home-ops docker/deploy/nas/ — separate
+  # PR so the storage lane can be reviewed apart from the app lane.
+  virtualisation.docker = {
+    enable = true;
+    # data-root on a dedicated dataset, not the boot disk; see
+    # modules/docker-lane.nix for the daemon baseline shared fleet-wide.
+    # storage-opt overlay2 handled by docker-lane; verify overlay2-on-ZFS
+    # per nixos-zfs-nas checklist before trusting builds on this box.
+  };
+
+  # ---------------------------------------------------------------- misc
+  # Users/services arrive with the doco-cd bootstrap PR (arcane-agent,
+  # vmagent, node-exporter, smartctl-exporter, gatus tiles, tailscale
+  # decision). Keep the first boot minimal: pool + knfsd is the reviewable
+  # unit.
+  system.stateVersion = "25.05";   # origin of this host image lineage; revisit at install
+}
