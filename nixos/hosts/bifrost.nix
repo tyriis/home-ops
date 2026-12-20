@@ -9,6 +9,10 @@
 
   networking.hostName = "bifrost";
 
+  # Tailscale subnet-router role: rp_filter must trust tailscaled's fwmark
+  # on marked forwarded connections; the router check warns while this is 0.
+  boot.kernel.sysctl."net.ipv4.conf.all.src_valid_mark" = "1";
+
   # Addressing: DHCP, no host-static block. One addressing source per
   # link, and it is the network — proven the hard way as bifrostix with
   # .180/.231 on one NIC (2026-11-16: kernel answers probes for the
