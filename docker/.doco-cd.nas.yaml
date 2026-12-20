@@ -1,12 +1,17 @@
 # ---
 # Host: nas (192.168.100.2). Deployed by doco-cd with TARGET=nas
-# (docker/deploy/doco-cd/nas.env). Successor of truenas; tailscale is
+# (host-side bootstrap env). Successor of truenas; tailscale is
 # intentionally absent (exit-node duty lives on bifrost). olah is retired
 # (unmaintained, CVE-laden builds; data wiped).
 #
 # Stack-by-stack rollout: observability is shipped (victoria-logs-collector,
-# vmagent, node-exporter). The remaining stacks (traefik, arcane-agent, minio)
-# follow in subsequent PRs as their secrets are provided.
+# vmagent, node-exporter), then ingress and storage (traefik, minio).
+# arcane-agent follows in a subsequent PR as its secret is provided.
+---
+name: traefik
+working_dir: docker/nas/traefik
+env_files:
+  - .env
 ---
 name: victoria-logs-collector
 working_dir: docker/nas/victoria-logs-collector
@@ -16,3 +21,8 @@ working_dir: docker/nas/node-exporter
 ---
 name: vmagent
 working_dir: docker/nas/vmagent
+---
+name: minio
+working_dir: docker/nas/minio
+env_files:
+  - .env
