@@ -4,9 +4,9 @@
 # intentionally absent (exit-node duty lives on bifrost). olah is retired
 # (unmaintained, CVE-laden builds; data wiped).
 #
-# Stack-by-stack rollout: observability is shipped (victoria-logs-collector,
-# vmagent, node-exporter), then ingress and storage (traefik, minio).
-# arcane-agent follows in a subsequent PR as its secret is provided.
+# Stack-by-stack rollout: complete. observability (victoria-logs-collector,
+# vmagent, node-exporter), ingress and storage (traefik, minio), and the
+# manager edge agent (arcane-agent) are all registered.
 ---
 name: traefik
 working_dir: docker/nas/traefik
@@ -24,5 +24,10 @@ working_dir: docker/nas/vmagent
 ---
 name: minio
 working_dir: docker/nas/minio
+env_files:
+  - .env
+---
+name: arcane-agent
+working_dir: docker/nas/arcane-agent
 env_files:
   - .env
