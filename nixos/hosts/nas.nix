@@ -77,6 +77,11 @@
   };
   systemd.network.networks."40-bond0" = {
     matchConfig.Name = "bond0";
+    # Pin the bond MAC to the lowest slave's hardware address. Without
+    # this, systemd-networkd assigns a random locally-administered MAC
+    # (observed 2026-12-20 first boot: a2:fe:70:..., lease landed on .94)
+    # and the UniFi reservation on …ef:da cannot follow the bond.
+    linkConfig.MACAddress = "c8:ff:bf:00:ef:da";
     networkConfig.DHCP = "ipv4";
   };
 
