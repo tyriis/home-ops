@@ -42,7 +42,7 @@ spec:
               YOLO_CONFIG_DIR: /yolo
             image:
               repository: ghcr.io/jazzlyn/ml-detector
-              tag: 0.5.3@sha256:a5e39772bd0d0d3310f333a73eacfa997a585494c25eb209ded01909ae7b8020
+              tag: 0.5.4@sha256:74e1bfe912fe96cb05709cec3fb42267ae5adf5f3ac38f0dcb743ab57060e267
             ports:
               - name: http
                 containerPort: &port 8000
