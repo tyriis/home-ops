@@ -41,22 +41,34 @@
 
   networking.hostName = "nas";
   networking.useNetworkd = true;
+  # Kill the injected 99-ethernet-default-dhcp (eval-proven present; at
+  # priority 99 it would outrank per-link units and DHCP both NICs). With
+  # useDHCP=false ONLY the two explicit units below exist.
+  networking.useDHCP = false;
 
-  # One addressing source per link: the network. UniFi controller entry
-  # "nas" holds the fixed lease for this MAC at 192.168.100.2.
-  systemd.network.links."10-eno1-name" = {
-    matchConfig.MACAddress = "REPLACE-MAC-eno1";   # read at first boot
-    linkConfig.Name = "eno1";
+  # NIC facts verified live on this chassis 2026-12-20 (ISO session):
+  #   enp2s0 c8:ff:bf:00:ef:da — holds the UniFi "nas" lease 192.168.100.2
+  #   enp3s0 c8:ff:bf:00:ef:db — got .90 by DHCP under the ISO (default
+  #           networkd DHCP hits both NICs); production silences it.
+  # Names are stable PCI names — no .link renaming (bifrost renamed only
+  # because its BIOS-name was ugly; these are already honest).
+  systemd.network.networks."40-enp2s0" = {
+    matchConfig.Name = "enp2s0";
+    networkConfig.DHCP = "yes";
   };
-  # Second 2.5G NIC (eno2) stays unconfigured until a real need (LACP or
-  # dedicated backup VLAN). An idle NIC is a working NIC.
+  systemd.network.networks."40-enp3s0-idle" = {
+    matchConfig.Name = "enp3s0";
+    # Explicitly unaddressed: higher priority (40 > 50-default) with DHCP
+    # off. Reserved for LACP or a backup VLAN — an idle NIC is a working NIC.
+    networkConfig.DHCP = "no";
+  };
 
   # Initrd SSH escape lane (docker-lane, port 2222) is blind without the
-  # NIC driver in stage 1 — bifrostix proved it (e1000e). WTR Pro's 2.5GbE
-  # is Realtek RTL8125-class => r8169 (same silicon family bifrost names);
-  # CONFIRM at first boot with `lspci -nn | grep -i eth` and correct here
-  # if the board differs.
-  boot.initrd.kernelModules = [ "r8169" ];
+  # NIC driver in stage 1 — bifrostix proved it (e1000e). VERIFIED ON
+  # HARDWARE 2026-12-20: both NICs are Intel I226-V [8086:125c] rev 04,
+  # driver igc (lspci + ethtool from the ISO session). r8169 would have
+  # been the wrong bet — no driver, no initrd link, no 2222.
+  boot.initrd.kernelModules = [ "igc" ];
 
   # ---------------------------------------------------------------- ZFS core
   boot.supportedFilesystems = [ "zfs" ];
