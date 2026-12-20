@@ -1,4 +1,4 @@
-# nas — Aoostar WTR Pro (Ryzen 7 5825U, 32 GB Crucial DIMM memtest-green
+# nas — Aoostar WTR Pro (Intel N100, 32 GB Crucial DIMM memtest-green
 # 2026-12-19, 4x WD Red Plus WD80EFPX, boot NVMe WD Black 256G).
 # Successor of the retired TrueNAS box. Pure storage lane: ZFS + knfsd +
 # silo S3 under doco-cd. Immich SERVER stays on the main cluster.
@@ -50,7 +50,7 @@
 #   SLOG = 20G partition on the boot NVMe (accepted: boot+SLOG coupling is
 #   cheap — OS is a declarative rebuild, worst case a few sync txgs;
 #   boot+special would have been forbidden).
-{ ... }:
+{ pkgs, ... }:
 {
   imports = [ ./hardware-nas.nix ];
 
@@ -114,6 +114,26 @@
   # is known and singular; force-import is the flag that let a foreign
   # TrueNAS state surprise us once already (2026-12 pool saga).
   boot.zfs.forceImportRoot = false;
+  # NixOS imports pools in the initrd, which cannot read the on-disk
+  # keyfiles at /var/lib/zfs-keys — so encrypted data pools sit
+  # unimported after every reboot unless stage-2 does it (learned the
+  # hard way 2026-12-20: two silent no-import boots). Import from the
+  # cache ONLY (never scan: scan-import would mount foreign disks RW —
+  # the vault external1 must never enter this path), load the per-
+  # dataset keys, mount, and republish NFS exports. Ordered before
+  # docker (data-root lives on fast) and knfsd (exports under tank).
+  systemd.services.zfs-data-import = {
+    description = "Import cache-listed ZFS pools, load keys, mount datasets";
+    after = [ "local-fs.target" ];
+    before = [ "docker.service" "nfs-server.service" "zfs-mount.service" ];
+    requiredBy = [ "docker.service" "nfs-server.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      type = "oneshot";
+      remainAfterExit = true;
+      ExecStart = "${pkgs.bash}/bin/bash -c ''${pkgs.zfs}/bin/zpool import -c /etc/zfs/zpool.cache -a || true; ''${pkgs.zfs}/bin/zfs load-key tank fast || true; ''${pkgs.zfs}/bin/zfs mount -a";
+    };
+  };
   # Stable hostId for pool reservations (multi-host safety when the
   # rotation vaults are ever attached to another machine — never at once).
   networking.hostId = "a2939797";   # generated 2026-12-20, urandom
