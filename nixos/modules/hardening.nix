@@ -78,6 +78,12 @@ in
           # SSH: any source (LAN is edge-protected by the gateway), throttled
           tcp dport 22 ct state new limit rate 30/minute burst 20 packets accept
 
+          # Container hairpin: an in-bridge reverse proxy (traefik) reaches
+          # host-published backends via the docker0 gateway address, so those
+          # new flows land in INPUT, not FORWARD. Named per port — this
+          # table accepts only what it lists (silo API + console).
+          iifname "docker0" tcp dport { 9000, 9001 } ct state new accept
+
           # Rate-limited log of new drops, then fall through to policy drop
           ct state new counter limit rate 10/minute log prefix "nft-input-drop: "
         }
