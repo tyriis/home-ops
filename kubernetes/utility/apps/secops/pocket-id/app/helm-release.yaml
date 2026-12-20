@@ -144,10 +144,6 @@ spec:
             namespace: networking
             sectionName: https
     persistence:
-      backup:
-        accessMode: ReadWriteOnce
-        storageClass: nfs-truenas
-        size: 10Gi
       cache:
         type: emptyDir
         globalMounts:
