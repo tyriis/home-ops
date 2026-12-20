@@ -90,6 +90,10 @@
 
   # ---------------------------------------------------------------- ZFS core
   boot.supportedFilesystems = [ "zfs" ];
+  # Never force-import a root pool at boot: the pool identity on this host
+  # is known and singular; force-import is the flag that let a foreign
+  # TrueNAS state surprise us once already (2026-12 pool saga).
+  boot.zfs.forceImportRoot = false;
   # Stable hostId for pool reservations (multi-host safety when the
   # rotation vaults are ever attached to another machine — never at once).
   networking.hostId = "a2939797";   # generated 2026-12-20, urandom
