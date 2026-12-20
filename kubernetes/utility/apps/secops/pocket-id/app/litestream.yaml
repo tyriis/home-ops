@@ -9,8 +9,3 @@ dbs:
       path: pocket-id/pocket-id.db
       endpoint: https://s3.techtales.io
       force-path-style: true
-      # - type: file
-      #   path: /backup/litestream/pocket-id
-      #   snapshot:
-      #     interval: 1h
-      #     retention: 168h
