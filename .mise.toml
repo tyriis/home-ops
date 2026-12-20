@@ -44,4 +44,4 @@
 # https://mise-versions.jdx.dev/tools/yq
 "aqua:mikefarah/yq" = "4.55.1"
 # https://mise-versions.jdx.dev/tools/apm
-"aqua:microsoft/apm" = "0.42.0"
+"aqua:microsoft/apm" = "1.0.0"
