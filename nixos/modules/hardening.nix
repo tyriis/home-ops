@@ -80,9 +80,10 @@ in
 
           # Container hairpin: an in-bridge reverse proxy (traefik) reaches
           # host-published backends via the docker0 gateway address, so those
-          # new flows land in INPUT, not FORWARD. Named per port — this
-          # table accepts only what it lists (silo API + console).
-          iifname "docker0" tcp dport { 9000, 9001 } ct state new accept
+          # new flows land in INPUT, not FORWARD. Compose project bridges are
+          # hashed (br-XXXX), so the source range names the docker space and
+          # the ports name exactly what may be reached (silo API + console).
+          ip saddr 172.16.0.0/12 tcp dport { 9000, 9001 } ct state new accept
 
           # Rate-limited log of new drops, then fall through to policy drop
           ct state new counter limit rate 10/minute log prefix "nft-input-drop: "
