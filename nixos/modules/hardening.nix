@@ -82,8 +82,10 @@ in
           # host-published backends via the docker0 gateway address, so those
           # new flows land in INPUT, not FORWARD. Compose project bridges are
           # hashed (br-XXXX), so the source range names the docker space and
-          # the ports name exactly what may be reached (silo API + console).
-          ip saddr 172.16.0.0/12 tcp dport { 9000, 9001 } ct state new accept
+          # the ports name exactly what may be reached: silo API + console
+          # (9000, 9001) and the host ingress itself (443), which containers
+          # like the silo console call by public URL for STS login tokens.
+          ip saddr 172.16.0.0/12 tcp dport { 9000, 9001, 443 } ct state new accept
 
           # Rate-limited log of new drops, then fall through to policy drop
           ct state new counter limit rate 10/minute log prefix "nft-input-drop: "
