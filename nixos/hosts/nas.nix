@@ -143,7 +143,7 @@
     # invalidate client filehandles.
     exports = ''
       /mnt/tank/media        192.168.100.0/24(fsid=1,rw,sync,no_subtree_check,sec=sys,no_root_squash)
-      /mnt/tank/immich-originals 192.168.100.0/24(fsid=2,rw,sync,no_subtree_check,sec=sys,no_root_squash)
+      /mnt/tank/immich 192.168.100.0/24(fsid=2,rw,sync,no_subtree_check,sec=sys,no_root_squash)
       /mnt/tank/fotos        192.168.100.0/24(fsid=3,rw,sync,no_subtree_check,sec=sys,no_root_squash)
       /mnt/tank/home         192.168.100.0/24(fsid=4,rw,sync,no_subtree_check,sec=sys,no_root_squash)
       /mnt/tank/public       192.168.100.0/24(fsid=5,rw,sync,no_subtree_check,sec=sys,no_root_squash)
@@ -164,7 +164,7 @@
   # ensure-datasets script creates/matches properties at first boot.
   # name             recordsize  compression  purpose
   # media            1M          lz4          video library (jellyfin/plex)
-  # immich-originals 1M          lz4          immich originals (server NOT here)
+  # immich           1M          lz4          immich originals (server NOT here)
   # fotos            1M          lz4          family photo archive
   # minio            1M          zstd         silo S3 objects (via docker)
   # home             128K        lz4          csi-style volume data
