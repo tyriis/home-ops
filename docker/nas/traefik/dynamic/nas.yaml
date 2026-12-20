@@ -1,0 +1,38 @@
+---
+# nas.techtales.io ingress routes (file provider — backends are host-published
+# ports / host processes, reached via host.docker.internal; cf resolver serves the
+# *.techtales.io wildcard).
+#
+# The nas.techtales.io GUI route from the truenas stack is ABSENT: the NixOS host
+# has no TrueNAS middleware GUI. The DNS name nas.techtales.io still points at this
+# host for the S3/NFS lanes, but no HTTP router serves it here.
+http:
+  routers:
+    # silo (minio) web console, host-published :9001.
+    minio-console:
+      rule: "Host(`minio.techtales.io`)"
+      entryPoints:
+        - websecure
+      service: minio-console
+      tls:
+        certResolver: cf
+
+    # Object storage API (S3 endpoint), host-published :9000.
+    minio-api:
+      rule: "Host(`s3.techtales.io`)"
+      entryPoints:
+        - websecure
+      service: minio-api
+      tls:
+        certResolver: cf
+
+  services:
+    minio-console:
+      loadBalancer:
+        servers:
+          - url: http://host.docker.internal:9001
+
+    minio-api:
+      loadBalancer:
+        servers:
+          - url: http://host.docker.internal:9000
