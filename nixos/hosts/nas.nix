@@ -27,6 +27,12 @@
 #   then per-dataset: atime=off xattr=sa acltype=posixacl(csi,minio)
 #                     compression=lz4|zstd recordsize=1M|128K
 #
+#   zpool create -o ashift=12 -o autotrim=on fast \
+#     /dev/disk/by-id/ata-Samsung_SSD_870_EVO_500GB_S6PYNL0TB36798Y
+#   datasets: fast/docker (128K, zstd — docker data-root, EXCLUDE from
+#   snapshots), fast/csi (128K, zstd, acltype=posixacl — NFS PV target,
+#   exported fsid=8). Scrub list stays tank-only (services.zfs.autoScrub).
+#
 # SPECIAL VDEV: REJECTED for this chassis (2026-12-19 field decision) —
 # no controller-independent USB port pair exists, and a special vdev that
 # shares both members with one controller/one cable is a pool-killer
@@ -112,8 +118,9 @@
   };
   services.zfs.autoScrub = {
     enable = true;
-    interval = "weekly";                           # low-sun weekly scrub
-  };
+    pools = [ "tank" ];                             # scrub the spins; the
+    interval = "weekly";                            # USB fast pool earns
+  };                                                # its keep without scrubs
 
   # ---------------------------------------------------------------- knfsd
   # In-kernel NFS server belongs to the OS, not doco-cd. Exports replicate
@@ -133,13 +140,15 @@
       /mnt/tank/public       192.168.100.0/24(fsid=5,rw,sync,no_subtree_check,sec=sys,no_root_squash)
       /mnt/tank/syncthing    192.168.100.0/24(fsid=6,rw,sync,no_subtree_check,sec=sys,no_root_squash)
       /mnt/tank/csi          192.168.100.0/24(fsid=7,rw,sync,no_subtree_check,sec=sys,no_root_squash)
+      /mnt/fast/csi          192.168.100.0/24(fsid=8,rw,sync,no_subtree_check,sec=sys,no_root_squash)
     '';
   };
-  # fsid=7 for csi: the dataset carries NO restored data (drop decided
-  # 2026-12-19) but the utility-cluster PVs (harbor x3, pocket-id) mount
-  # paths under it — they re-accumulate into a fresh empty tree. Exporting
-  # it is what makes the csi drop painless; olah stays absent and its
-  # consumers must not be re-pointed here.
+  # fsid=7 (tank/csi) kept alive for the pre-existing empty utility-cluster
+  # PVs (harbor x3, pocket-id) so nothing breaks while CSI is re-pointed.
+  # fsid=8 (fast/csi) on the USB 870 EVO is the new provisioning target:
+  # ~424 MB/s direct-write measured, faster than raidz2 for small-volume
+  # PV IO. Cluster-side storage class moves in a follow-up PR; retire the
+  # tank/csi export once no PV references it.
 
   # ---------------------------------------------------------------- datasets
   # Declared as data (single source of truth for audits); an idempotent
@@ -152,8 +161,8 @@
   # home             128K        lz4          csi-style volume data
   # public           128K        lz4
   # syncthing        128K        lz4
-  # csi              128K        lz4          empty; harbor/pocket-id remount targets
-  # docker           128K        zstd         docker data-root (EXCLUDE from snapshots)
+  # csi              128K        lz4          legacy export fsid=7 only
+  # (docker data-root moved to the fast pool 2026-12-20; tank/docker gone)
   # pool-wide: atime=off, xattr=sa (set at create); acltype=posixacl on
   # csi + minio (harbor ACL semantics); mountpoint under /mnt/tank.
 
@@ -166,10 +175,13 @@
   # PR so the storage lane can be reviewed apart from the app lane.
   virtualisation.docker = {
     enable = true;
-    # data-root on a dedicated dataset, not the boot disk; see
-    # modules/docker-lane.nix for the daemon baseline shared fleet-wide.
-    # storage-opt overlay2 handled by docker-lane; verify overlay2-on-ZFS
-    # per nixos-zfs-nas checklist before trusting builds on this box.
+    # data-root on the USB 870 EVO fast pool (2026-12-20 decision: docker
+    # volumes + images ride the SSD lane, not raidz2, not the boot disk).
+    # docker-lane carries no data-root default, so the daemon would
+    # otherwise land on /var/lib/docker on the NVMe root — set explicitly.
+    daemon.settings = {
+      "data-root" = "/mnt/fast/docker";
+    };
   };
 
   # ---------------------------------------------------------------- misc
