@@ -1,0 +1,12 @@
+# ---
+# Host: nas (192.168.100.2). Deployed by doco-cd with TARGET=nas
+# (docker/deploy/doco-cd/nas.env). Successor of truenas; tailscale is
+# intentionally absent (exit-node duty lives on bifrost). olah is retired
+# (unmaintained, CVE-laden builds; data wiped).
+#
+# Stack-by-stack rollout: this PR ships observability first (vl-collector).
+# The remaining stacks (traefik, node-exporter, arcane-agent, minio, vmagent)
+# will follow in subsequent PRs as their secrets are provided.
+---
+name: victoria-logs-collector
+working_dir: docker/nas/victoria-logs-collector
