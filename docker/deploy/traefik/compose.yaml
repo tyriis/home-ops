@@ -12,7 +12,7 @@ volumes:
 
 services:
   traefik:
-    image: traefik:v3.8.2@sha256:941d9c397e4e3a22376d0c7d188c441375f42ff6314330a67ab9ea5a21c32968
+    image: traefik:v3.8.3@sha256:06107e29a84b949f5c194b49407c5d09370ebc7e43d4fb1ae2b4652231cf7fb7
     mem_limit: 512m
     pids_limit: 256
     container_name: traefik
