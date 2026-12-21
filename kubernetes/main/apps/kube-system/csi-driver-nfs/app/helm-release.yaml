@@ -33,7 +33,7 @@ spec:
       - name: nfs-nas
         parameters:
           server: nas.techtales.io
-          share: /mnt/tank/csi/main/${pvc.metadata.namespace}/${pv.metadata.name}
+          share: /mnt/fast/csi/main/${pvc.metadata.namespace}/${pv.metadata.name}
         mountOptions:
           - nfsvers=4.2
           - nconnect=16
