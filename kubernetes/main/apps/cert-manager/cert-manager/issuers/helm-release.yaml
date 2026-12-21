@@ -6,14 +6,9 @@ metadata:
   name: cert-manager-cluster-issuer-staging
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: k8s-resource
-      version: 0.4.1
-      sourceRef:
-        kind: HelmRepository
-        name: mirceanton-charts
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: k8s-resource
   install:
     remediation:
       retries: -1
@@ -39,14 +34,9 @@ metadata:
   name: cert-manager-cluster-issuer-production
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: k8s-resource
-      version: 0.4.1
-      sourceRef:
-        kind: HelmRepository
-        name: mirceanton-charts
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: k8s-resource
   install:
     remediation:
       retries: -1
