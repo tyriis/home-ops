@@ -3,8 +3,17 @@
 # Deliberately NOT here: forward-chain policy (Docker owns FORWARD today),
 # egress filtering (monitor-only until designed), modules_disabled/lockdown
 # (brick risk without preloaded-module audit), LUKS/TPM + impermanence (phases B/C).
-{ lib, ... }:
+{ lib, config, ... }:
 let
+  # knfsd speaks on exactly one port when the fleet speaks NFSv4: the CSI
+  # storage class pins nfsvers=4.2 and kubelet inline volumes default to v4,
+  # so the v3 portmap trio (111/20048/32803) stays closed. The export list
+  # (services.nfs.server.exports) already scopes WHO per dataset; this names
+  # the single port and mirrors the export net.
+  nfsInputRule = lib.optionalString config.services.nfs.server.enable ''
+          ip saddr 192.168.100.0/24 tcp dport 2049 ct state new accept
+
+'';
   # journald's render path flipped between the locked rev (26.05.x) and
   # nixos-unstable (now 26.11.x): `storage` renamed into `settings.Journal`
   # and `extraConfig` removed outright — a hard assert, silently dropping
@@ -87,7 +96,7 @@ in
           # like the silo console call by public URL for STS login tokens.
           ip saddr 172.16.0.0/12 tcp dport { 9000, 9001, 443 } ct state new accept
 
-          # Rate-limited log of new drops, then fall through to policy drop
+          ${nfsInputRule}# Rate-limited log of new drops, then fall through to policy drop
           ct state new counter limit rate 10/minute log prefix "nft-input-drop: "
         }
 
