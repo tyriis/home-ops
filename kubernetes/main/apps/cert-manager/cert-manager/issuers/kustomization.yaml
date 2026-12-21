@@ -5,10 +5,8 @@ kind: Kustomization
 resources:
   - ./external-secret.yaml
   - ./helm-release.yaml
+  - ./cluster-issuer-selfsigned.yaml
 configMapGenerator:
-  - name: cluster-issuer-selfsigned
-    files:
-      - values.yaml=./cluster-issuer-selfsigned.yaml
   - name: cluster-issuer-staging
     files:
       - values.yaml=./cluster-issuer-staging.yaml
