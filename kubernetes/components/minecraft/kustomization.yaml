@@ -5,4 +5,5 @@ kind: Component
 resources:
   - ./external-secret.yaml
   - ./helm-release.yaml
+  - ./oci-repository.yaml
   - ./vm-service-scrape.yaml
