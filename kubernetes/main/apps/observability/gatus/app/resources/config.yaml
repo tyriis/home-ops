@@ -92,12 +92,12 @@ endpoints:
     ui:
       hide-hostname: false
       hide-url: false
-  - name: TrueNAS
+  - name: NAS
     group: infrastructure
-    url: https://nas.techtales.io
+    url: tcp://nas.techtales.io:2049
     interval: 1m
     conditions:
-      - "[STATUS] == 200"
+      - "[CONNECTED] == true"
     ui:
       hide-hostname: false
       hide-url: false
