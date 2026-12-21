@@ -94,6 +94,11 @@ spec:
         type: nfs
         server: nas.techtales.io
         path: /mnt/tank/media
+        mountOptions:
+          - hard
+          - vers=4.2
+          - nconnect=8
+          - noatime
       log:
         type: emptyDir
         medium: Memory

@@ -164,6 +164,11 @@ spec:
         type: nfs
         server: nas.techtales.io
         path: /mnt/tank/immich
+        mountOptions:
+          - hard
+          - vers=4.2
+          - nconnect=8
+          - noatime
         advancedMounts:
           server:
             app:

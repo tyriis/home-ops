@@ -79,24 +79,44 @@ spec:
         type: nfs
         server: nas.techtales.io
         path: /mnt/tank/media
+        mountOptions:
+          - hard
+          - vers=4.2
+          - nconnect=8
+          - noatime
         globalMounts:
           - path: /mnt/media
       public:
         type: nfs
         server: nas.techtales.io
         path: /mnt/tank/public
+        mountOptions:
+          - hard
+          - vers=4.2
+          - nconnect=8
+          - noatime
         globalMounts:
           - path: /mnt/public
       home:
         type: nfs
         server: nas.techtales.io
         path: /mnt/tank/home
+        mountOptions:
+          - hard
+          - vers=4.2
+          - nconnect=8
+          - noatime
         globalMounts:
           - path: /mnt/home
       fotos:
         type: nfs
         server: nas.techtales.io
         path: /mnt/tank/fotos
+        mountOptions:
+          - hard
+          - vers=4.2
+          - nconnect=8
+          - noatime
         globalMounts:
           - path: /mnt/fotos
       config:
