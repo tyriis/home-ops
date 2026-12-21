@@ -27,8 +27,6 @@ Thumbs.db
 !docker/red/**/sops.env
 !docker/synology/**/.env
 !docker/synology/**/sops.env
-!docker/truenas/**/.env
-!docker/truenas/**/sops.env
 !docker/nas/**/.env
 !docker/nas/**/sops.env
 

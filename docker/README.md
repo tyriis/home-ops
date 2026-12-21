@@ -15,7 +15,7 @@ Backstage as a **System** per host (`bifrost`, `nas`, `synology-nas`), with the 
 | `purple`   | GPU workstation                           | `.doco-cd.purple.yaml`   |
 | `red`      | GPU workstation                           | `.doco-cd.red.yaml`      |
 | `synology` | DSM NAS                                   | `.doco-cd.synology.yaml` |
-| `truenas`  | NAS, backup target                        | `.doco-cd.truenas.yaml`  |
+| `nas`      | NixOS NAS (NFS, ZFS, S3 via silo)         | `.doco-cd.nas.yaml`      |
 
 ## Delivery
 
@@ -114,9 +114,9 @@ files in place at deploy time. The `env_files` key in the deploy config also mak
 `${VAR}` interpolation in compose.
 
 Application services take credentials as environment variables. doco-cd itself uses compose `secrets:` with
-file sources for its age key and webhook secret. Whether app services should follow is open: `secrets:
-environment:` keeps the value out of `docker inspect`, and it is not done yet because a misspelled `*_FILE`
-variable fails silently rather than refusing to start.
+file sources for its age key and webhook secret. Whether app services should follow is open. The
+`secrets: environment:` form keeps the value out of `docker inspect`. It is not done yet because a
+misspelled `*_FILE` variable fails silently rather than refusing to start.
 
 ## Invariants
 
