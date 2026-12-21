@@ -2,12 +2,16 @@
 
 ## overview
 
-Tailscale provides the WireGuard mesh that connects the Docker hosts outside Kubernetes. These hosts include the TrueNAS NAS, the Synology DS218+, and historically bifrost. Tailscale carries two jobs beyond plain node membership:
+Tailscale provides the WireGuard mesh that connects the Docker hosts outside Kubernetes. These
+hosts include the Synology DS218+ and bifrost. The NixOS `nas` host runs no tailscale stack.
+Tailscale carries two jobs beyond plain node membership:
 
 - **Subnet router** — advertise the LAN subnets so offsite tailnet clients reach them without a Kubernetes ingress in the path.
-- **Exit node** — route a client's whole internet egress through the NAS.
+- **Exit node** — route a client's whole internet egress through a tailnet host. The exit-node duty lives on bifrost.
 
-Both roles used to belong to the TrueNAS SCALE tailscale middleware app. The app retired. The role now belongs to the doco-cd stack in `docker/truenas/tailscale/` ([#8227](https://github.com/tyriis/home-ops/issues/8227)).
+Both roles used to belong to the retired NAS middleware app. The roles now belong to the doco-cd
+stacks in `docker/synology/tailscale/` and `docker/bifrost/tailscale/`
+([#8227](https://github.com/tyriis/home-ops/issues/8227)).
 
 ## deployment
 
@@ -16,13 +20,14 @@ One shared definition, one stack per host — the same include-shim pattern as t
 - Shared compose: `docker/deploy/tailscale/compose.yaml`
 - Host shims: `docker/<host>/tailscale/compose.yaml`, each includes the shared file with `project_directory: .` so relative paths resolve in the host directory
 - Registration: `docker/.doco-cd.<host>.yaml` (`name: tailscale`, `working_dir`, `env_files: [.env]`)
-- Image: `ghcr.io/tailscale/tailscale:v1.104.4`, digest-pinned. Renovate bumps it through `docker/`
+- Image: `ghcr.io/tailscale/tailscale:v1.106.6`, digest-pinned. Renovate bumps it through `docker/`
 
-| Host                         | Host directory               | State                                 | Role                                                                      |
-| ---------------------------- | ---------------------------- | ------------------------------------- | ------------------------------------------------------------------------- |
-| `nas.techtales.io` (TrueNAS) | `docker/truenas/tailscale/`  | named volume `tailscale_data`         | exit node, routes `192.168.100.0/24`, `192.168.1.0/24`, `192.168.30.0/24` |
-| `synology`                   | `docker/synology/tailscale/` | bind `/volume1/docker/tailscale/data` | exit node, route `192.168.200.0/24`                                       |
-| `bifrost`                    | `docker/bifrost/tailscale/`  | named volume `tailscale_data`         | dormant — not deployed, see below                                         |
+| Host       | Host directory               | State                                 | Role                                |
+| ---------- | ---------------------------- | ------------------------------------- | ----------------------------------- |
+| `synology` | `docker/synology/tailscale/` | bind `/volume1/docker/tailscale/data` | exit node, route `192.168.200.0/24` |
+| `bifrost`  | `docker/bifrost/tailscale/`  | named volume `tailscale_data`         | exit node                           |
+
+`nas` has no tailscale stack. The exit-node duty for the LAN lives on bifrost (see `docker/.doco-cd.nas.yaml`).
 
 Container shape, per the shared file: `network_mode: host`, `/dev/net/tun`, `privileged: false`,
 `cap_drop: [ALL]` plus `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `NET_ADMIN`, `NET_RAW`, `SYS_MODULE`,
@@ -34,13 +39,13 @@ in play.
 
 `.env` holds only plain, per-host values (`TARGET`, and a state path where one is bound). Everything else lives in `sops.env`, age-encrypted to that host's recipient. The rule `docker/<host>/*/sops.env` in `.sops.yaml` selects it:
 
-| Key             | Value                                                        | Why                                                                                 |
-| --------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `TS_AUTHKEY`    | single-use, non-ephemeral key                                | registration only; never consumed once state exists                                 |
-| `TS_AUTH_ONCE`  | `true`                                                       | do not re-auth or overwrite prefs on restart                                        |
-| `TS_ACCEPT_DNS` | `true`                                                       | MagicDNS plus the split-DNS routes for `techtales.io` and friends                   |
-| `TS_USERSPACE`  | `false`                                                      | kernel mode over `/dev/net/tun`                                                     |
-| `TS_EXTRA_ARGS` | `--advertise-exit-node --accept-routes --advertise-routes=…` | gateway role; `--accept-routes` makes the LAN subnets reachable from the NAS itself |
+| Key             | Value                                                        | Why                                                                                  |
+| --------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `TS_AUTHKEY`    | single-use, non-ephemeral key                                | registration only. It is never consumed once state exists                            |
+| `TS_AUTH_ONCE`  | `true`                                                       | do not re-auth or overwrite prefs on restart                                         |
+| `TS_ACCEPT_DNS` | `true`                                                       | MagicDNS plus the split-DNS routes for `techtales.io` and friends                    |
+| `TS_USERSPACE`  | `false`                                                      | kernel mode over `/dev/net/tun`                                                      |
+| `TS_EXTRA_ARGS` | `--advertise-exit-node --accept-routes --advertise-routes=…` | gateway role. `--accept-routes` makes the LAN subnets reachable from the host itself |
 
 The shared compose loads `env_file: ${SOPS_ENV_FILE:-sops.env}` only. A value placed in `.env` never reaches the container. Routing flags and the authkey must stay in `sops.env`.
 
@@ -49,27 +54,19 @@ The shared compose loads `env_file: ${SOPS_ENV_FILE:-sops.env}` only. A value pl
 - Advertising an exit node makes tailscale disable SNAT for the advertised subnet routes. Return traffic depends on tailscaled's policy routing rather than NAT.
 - tailscaled then tries a connmark `rp_filter` workaround by writing
   `net.ipv4.conf.all.src_valid_mark`. This fails in a container because `/proc/sys` is read-only.
-  It logs `router: warning: failed to enable src_valid_mark`. This is harmless here: both NAS hosts
-  run `net.ipv4.conf.all.rp_filter = 0`, so reverse-path filtering never drops the return traffic
-  the workaround guards against. The middleware app ran under identical conditions.
+  It logs `router: warning: failed to enable src_valid_mark`. The warning is harmless here: loose
+  reverse-path filtering does not drop the marked return traffic, and bifrost sets
+  `net.ipv4.conf.all.src_valid_mark = 1`.
 - `ip6tables` is unavailable in the container because `modprobe` finds no `/lib/modules`. Netfilter is IPv4-only. Every advertised route is IPv4.
 - **One daemon per host.** Two tailscaled instances sharing one state directory — and therefore one node key — make the tailnet flap between them. Stop the previous container before starting a new one.
 
 ## state and identity
 
-Node identity is `tailscaled.state` in `TS_STATE_DIR`. Keeping it keeps the `100.x` address, the device name, and the approved routes and exit-node flag. Losing it costs a fresh registration plus manual approval in the tailnet admin console.
+Node identity is `tailscaled.state` in `TS_STATE_DIR`. Keeping it keeps the `100.x` address, the
+device name, and the approved routes and exit-node flag. Losing it costs a fresh registration plus
+manual approval in the tailnet admin console.
 
-Moving a node to a new stack — this is how the TrueNAS app got replaced without re-registering:
-
-```sh
-docker volume create tailscale_data
-docker run --rm \
-  -v tailscale_data:/dst \
-  -v /mnt/.ix-apps/app_mounts/tailscale/state:/src:ro \
-  alpine sh -c 'cp -a /src/. /dst/ && ls -l /dst'
-```
-
-`tailscaled.state` in the listing is the proof. The source is only read, so the old stack still starts with the same identity while it remains installed — as a fallback that has to stay stopped whenever the new stack runs.
+To move a node to a new stack without re-registering, copy `tailscaled.state` from the old `TS_STATE_DIR` to the new one. Keep the old stack stopped while the new stack runs.
 
 ## adding a host
 
@@ -80,23 +77,21 @@ docker run --rm \
 
 Hosts with a Docker-managed state volume need no preparation. Hosts binding a host path must have the path present, since the shim sets `create_host_path: false`.
 
-## bifrost (dormant)
+## bifrost
 
-The bifrost stack exists but is not registered in `docker/.doco-cd.bifrost.yaml`. The host boots
-reliably on NixOS with systemd-networkd and a persistent root. The original Lightwhale
-boot-reliability concerns that blocked adoption are now resolved. We validated runtime behaviour —
-registration, peering, subnet routing, offsite transit — before the host migration.
-
-To re-adopt it: register the host in its doco-cd config, mint a fresh authkey, and re-encrypt that host's `sops.env`.
+The bifrost stack is registered in `docker/.doco-cd.bifrost.yaml` and holds the exit-node duty. It
+runs on NixOS with systemd-networkd and a persistent root. The original Lightwhale boot-reliability
+concerns that blocked adoption are resolved. Its shim sets `TS_DEBUG_FIREWALL_MODE: nftables`
+because the NixOS 6.18 kernel ships no `ip_tables` module.
 
 ## verification
 
 From a client off the LAN:
 
 ```sh
-tailscale ping truenas
+tailscale ping bifrost
 ping -c2 <host in each advertised subnet>
-tailscale up --exit-node=truenas && curl -s ifconfig.me   # expect the WAN address
+tailscale up --exit-node=bifrost && curl -s ifconfig.me   # expect the WAN address
 tailscale up --exit-node=
 ```
 

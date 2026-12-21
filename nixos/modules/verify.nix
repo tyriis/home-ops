@@ -134,8 +134,8 @@ in
               The ONE declared advertisement set, compared against
               'tailscale debug prefs' AdvertisedRoutes. Empty = endpoint
               posture (the #12055 coexistence rule: hosts advertise
-              nothing while truenas owns the LAN prefixes; filling this at
-              router cutover makes double-announcement machine-red).
+              nothing while bifrost owns the LAN prefixes; filling this
+              on an endpoint makes double-announcement machine-red).
             '';
           };
         };

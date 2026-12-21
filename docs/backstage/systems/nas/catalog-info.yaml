@@ -4,7 +4,7 @@ apiVersion: backstage.io/v1alpha1
 kind: System
 metadata:
   name: nas
-  description: TrueNAS storage server (NFS, ZFS, S3 via pgsty/silo)
+  description: NixOS storage host (NFS, ZFS raidz2, S3 via pgsty/silo)
   annotations:
     backstage.io/techdocs-ref: dir:.
     github.com/project-slug: tyriis/home-ops
@@ -14,7 +14,7 @@ metadata:
       icon: github
       type: github-repository
   tags:
-    - truenas
+    - nixos
     - gitops
     - doco-cd
 spec:
