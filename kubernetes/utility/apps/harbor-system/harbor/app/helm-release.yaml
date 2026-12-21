@@ -31,17 +31,17 @@ spec:
     persistence:
       persistentVolumeClaim:
         registry:
-          storageClass: nfs-truenas
+          storageClass: nfs-nas
           size: 100Gi
         jobservice:
           jobLog:
-            storageClass: nfs-truenas
+            storageClass: nfs-nas
         database:
           storageClass: local-nvme
         redis:
           storageClass: local-nvme
         trivy:
-          storageClass: nfs-truenas
+          storageClass: nfs-nas
           size: 10Gi
     cache:
       enabled: true

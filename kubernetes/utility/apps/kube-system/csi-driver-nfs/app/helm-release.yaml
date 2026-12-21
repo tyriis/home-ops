@@ -28,13 +28,13 @@ spec:
     # https://artifacthub.io/packages/helm/csi-driver-nfs/csi-driver-nfs?modal=values
     volumeSnapshotClass:
       create: true
-      name: nfs-truenas
+      name: nfs-nas
     storageClasses:
-      - name: nfs-truenas
+      - name: nfs-nas
         parameters:
           server: nas.techtales.io
           share: /
-          subDir: /mnt/tank/csi/utility/${pvc.metadata.namespace}/${pv.metadata.name}
+          subDir: /mnt/fast/csi/utility/${pvc.metadata.namespace}/${pv.metadata.name}
         mountOptions:
           - nfsvers=4.2
           - nconnect=8

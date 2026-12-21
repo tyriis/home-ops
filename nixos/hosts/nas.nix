@@ -177,16 +177,14 @@
       /mnt/tank/home         192.168.100.0/24(fsid=4,rw,sync,no_subtree_check,sec=sys,no_root_squash)
       /mnt/tank/public       192.168.100.0/24(fsid=5,rw,sync,no_subtree_check,sec=sys,no_root_squash)
       /mnt/tank/syncthing    192.168.100.0/24(fsid=6,rw,sync,no_subtree_check,sec=sys,no_root_squash)
-      /mnt/tank/csi          192.168.100.0/24(fsid=7,rw,sync,no_subtree_check,sec=sys,no_root_squash)
       /mnt/fast/csi          192.168.100.0/24(fsid=8,rw,sync,no_subtree_check,sec=sys,no_root_squash)
     '';
   };
-  # fsid=7 (tank/csi) kept alive for the pre-existing empty utility-cluster
-  # PVs (harbor x3, pocket-id) so nothing breaks while CSI is re-pointed.
-  # fsid=8 (fast/csi) on the USB 870 EVO is the new provisioning target:
-  # ~424 MB/s direct-write measured, faster than raidz2 for small-volume
-  # PV IO. Cluster-side storage class moves in a follow-up PR; retire the
-  # tank/csi export once no PV references it.
+  # fast/csi (fsid=8) on the 870 EVO is the ONLY CSI lane (decided
+  # 2026-12-21): both cluster storage classes name nfs-nas and provision
+  # under /mnt/fast/csi. The tank/csi export (fsid=7) is retired — all
+  # its old PVs were recreatable pull-through cache, re-provisioned
+  # empty on the fast lane. fsid numbers stay stable; 7 is not reused.
 
   # ---------------------------------------------------------------- datasets
   # Declared as data (single source of truth for audits); an idempotent
@@ -199,7 +197,8 @@
   # home             128K        lz4          csi-style volume data
   # public           128K        lz4
   # syncthing        128K        lz4
-  # csi              128K        lz4          legacy export fsid=7 only
+  # csi              128K        lz4          retired 2026-12-21 — export
+  # gone, empty dataset orphaned on tank; safe to zfs destroy any time
   # (docker data-root moved to the fast pool 2026-12-20; tank/docker gone)
   # pool-wide: atime=off, xattr=sa (set at create); acltype=posixacl on
   # csi + minio (harbor ACL semantics); mountpoint under /mnt/tank.
