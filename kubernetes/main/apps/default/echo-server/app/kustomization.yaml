@@ -6,6 +6,7 @@ components:
   - ../../../../../components/envoy-pocketid
 resources:
   - ./helm-release.yaml
+  - ./oci-repository.yaml
   - ./vm-service-scrape.yaml
 patches:
   - path: ./security-policy.patch.yaml
