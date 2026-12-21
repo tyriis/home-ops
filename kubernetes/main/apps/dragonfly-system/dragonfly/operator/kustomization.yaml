@@ -5,4 +5,5 @@ kind: Kustomization
 resources:
   - ./rbac.yaml
   - ./helm-release.yaml
+  - ./oci-repository.yaml
   - ./vm-service-scrape.yaml
