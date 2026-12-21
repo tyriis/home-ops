@@ -97,7 +97,7 @@ data:
           # Workstations (red, purple, hades, carbon) are off-by-policy when idle;
           # excluded so wake/sleep churn never pages.
           - alert: HostScrapeFailing
-            expr: 'up{job=~"doco-cd|minio|node-exporter|nvidia-gpu-exporter|smartctl-exporter|vlagent|vmagent", host!="", host!~"red|purple|hades|carbon"} == 0'
+            expr: 'up{job=~"doco-cd|minio|node-exporter|nvidia-gpu-exporter|smartctl-exporter|vlagent|vmagent|zfs-exporter", host!="", host!~"red|purple|hades|carbon"} == 0'
             for: 10m
             labels:
               severity: warning
@@ -244,3 +244,64 @@ data:
             annotations:
               summary: 'TrueNAS memory pressure on {{ $labels.host }}.'
               description: 'Tasks are blocked waiting for memory on {{ $labels.host }} ({{ printf "%.2f" $value }} stalled seconds in the last 15 minutes) or ZFS is throttling allocations.'
+
+      # ZFS pool health on the nas docker host (docker/deploy/zfs-exporter, scraped
+      # by the host vmagent). zfs_pool_health codes: 0 ONLINE, 1 DEGRADED, 2 FAULTED,
+      # 3 OFFLINE, 4 UNAVAIL, 5 REMOVED, 6 SUSPENDED. Scrub and checksum-event
+      # granularity belongs to ZED; this group owns pool state, capacity and
+      # fragmentation. Rules stay dark while the job is absent and produce no series.
+      - name: nas-zfs-pool
+        type: prometheus
+        interval: 1m
+        rules:
+          - alert: NasZfsPoolNotOnline
+            expr: 'zfs_pool_health{host="nas"} != 0'
+            for: 5m
+            labels:
+              severity: critical
+              host: nas
+            annotations:
+              summary: 'ZFS pool {{ $labels.pool }} on nas left ONLINE (code {{ $value }}).'
+              description: 'Pool {{ $labels.pool }} reports health code {{ $value }} (1 DEGRADED, 2 FAULTED, 3 OFFLINE, 4 UNAVAIL, 5 REMOVED, 6 SUSPENDED). zpool status on nas names the failing vdev; smartctl-exporter series split disk failure from connectivity.'
+          # Blind-import floor: NixOS imports pools in the initrd and cannot read
+          # keys under /var/lib/zfs-keys, so a silently unimported pool yields no
+          # series at all — up stays 1 and NasZfsPoolNotOnline has nothing to
+          # compare. absent() catches exactly that state.
+          - alert: NasZfsPoolMissing
+            expr: 'absent(zfs_pool_health{host="nas"})'
+            for: 10m
+            labels:
+              severity: critical
+              host: nas
+            annotations:
+              summary: 'No ZFS pool is reported by nas.'
+              description: 'VictoriaMetrics holds no fresh zfs_pool_health series from nas: pool unimported at boot (key location vs initrd), pool destroyed, or the exporter lost /dev/zfs. zpool status on nas settles it.'
+          # raidz2 near-full is a cliff, not a gradient: allocation storms and
+          # multi-hour writes. The 90% page leaves room to act.
+          - alert: NasZfsPoolCapacityHigh
+            expr: 'zfs_pool_capacity_ratio{host="nas"} > 90'
+            for: 30m
+            labels:
+              severity: warning
+              host: nas
+            annotations:
+              summary: 'ZFS pool {{ $labels.pool }} on nas is {{ printf "%.0f" $value }}% full.'
+              description: 'raidz2 write performance degrades sharply above 80-90% used. Free space or extend the pool.'
+          - alert: NasZfsPoolFragmentationHigh
+            expr: 'zfs_pool_fragmentation_ratio{host="nas"} > 80'
+            for: 60m
+            labels:
+              severity: warning
+              host: nas
+            annotations:
+              summary: 'ZFS pool {{ $labels.pool }} on nas is {{ printf "%.0f" $value }}% fragmented.'
+              description: 'Sustained high fragmentation on raidz2 precedes allocation failures even with free space. Rolling-rewrite the worst datasets or expand the pool.'
+          - alert: NasZfsPoolLeaked
+            expr: 'zfs_pool_leaked_bytes{host="nas"} > 0'
+            for: 30m
+            labels:
+              severity: warning
+              host: nas
+            annotations:
+              summary: 'ZFS pool {{ $labels.pool }} on nas leaks {{ printf "%.0f" $value }} bytes.'
+              description: 'Non-zero leaked space means the pool may be tracking no room for a txg sync. Back up and schedule a pool reopen; leaked tends to grow.'
