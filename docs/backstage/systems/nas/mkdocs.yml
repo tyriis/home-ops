@@ -1,6 +1,6 @@
 ---
 site_name: nas
-site_description: TrueNAS storage server
+site_description: NixOS storage host
 
 nav:
   - Overview: index.md

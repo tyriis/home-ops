@@ -1,14 +1,16 @@
 # System: nas
 
-The `nas` system is a dedicated TrueNAS storage server (AOOSTAR WTR Pro — Intel N100, 32 GB RAM, 250 GB NVMe OS disk, 4× 8 TB HDD data pool).
+The `nas` system is a dedicated NixOS storage host. The host is an AOOSTAR WTR Pro with an Intel N100 and 32 GB RAM. It has a 250 GB NVMe boot disk and a 4× 8 TB HDD data pool.
 
 ## What it provides
 
-- **NFS shares** served to the Kubernetes clusters and consumed via the `csi-driver-nfs` CSI driver.
-- **ZFS storage** with encrypted (AES-256-GCM) mirrored pool and named datasets.
-- **MinIO S3 endpoint** on the shared `pgsty/silo` image, run as a doco-cd compose stack instead of a TrueNAS middleware app; used as a VolSync replication target.
-- **TLS** for `minio.techtales.io` / `s3.techtales.io` terminated by nginx-proxy-manager in front of the S3 endpoint.
-- **doco-cd workloads** deployed from this repository.
+- **NFS shares** served to the Kubernetes clusters and consumed via the `csi-driver-nfs` CSI driver. Exports keep the `/mnt/tank/...` paths and the `nas.techtales.io` / `192.168.100.2` endpoint.
+- **ZFS storage** with a `tank` pool in raidz2 over four 8 TB drives and AES-256-GCM encryption with a unique key per dataset. A separate `fast` pool on a 500 GB SSD holds the Docker data-root and CSI volumes.
+- **MinIO S3 endpoint** on the shared `pgsty/silo` image, run as a doco-cd compose stack in `docker/nas/minio/`. It is used as a VolSync replication target.
+- **TLS** for `minio.techtales.io` and `s3.techtales.io` terminated by Traefik (`docker/nas/traefik`)
+  with a wildcard certificate for `*.techtales.io` from the Cloudflare DNS challenge. No router
+  serves `nas.techtales.io`, and the host has no storage GUI.
+- **doco-cd workloads** deployed from this repository: `traefik`, `victoria-logs-collector`, `node-exporter`, `vmagent`, `minio` and `arcane-agent`.
 
 ## Documentation
 

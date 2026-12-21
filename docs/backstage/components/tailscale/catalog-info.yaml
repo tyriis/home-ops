@@ -7,7 +7,7 @@ metadata:
   description: |
     Tailscale (WireGuard mesh) for the Docker hosts that live outside Kubernetes. One shared
     compose definition, one stack per host via doco-cd: subnet router for the LAN and exit node.
-    Replaced the TrueNAS SCALE tailscale middleware app.
+    Replaced the retired NAS middleware app.
   annotations:
     backstage.io/techdocs-ref: dir:.
   links:
@@ -30,7 +30,6 @@ metadata:
     - subnet-router
     - exit-node
     - doco-cd
-    - truenas
     - synology
 spec:
   type: service
