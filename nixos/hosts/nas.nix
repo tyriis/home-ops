@@ -16,7 +16,16 @@
 # INVARIANTS (zero-change contract with cluster consumers):
 #   - hostname/IP: nas.techtales.io / 192.168.100.2 (UniFi reservation)
 #   - pool name "tank", mountpoint /mnt/tank — exports keep /mnt/tank/...
-#   - dataset uids/gids as restored (rsync kept them; do not chown)
+#   - dataset ownership must MATCH the consuming pod's uid/gid (all
+#     cluster apps run 1000:1000; NFS sec=sys passes numeric ids
+#     through and kubelet fsGroup does not apply to inline NFS
+#     volumes). "As restored" is NOT an invariant: rsync/zfs recv
+#     preserve source-era owners (TrueNAS syncthing ran 3001:3001),
+#     which broke the syncthing pod's initial scan on 2026-12-21
+#     (permission denied on .stignore/.stfolder; fixed by
+#     chown -R 1000:1000 /mnt/tank/syncthing). After any restore
+#     from a TrueNAS-era backup, re-chown writable datasets to the
+#     consumer uid/gid before reattaching.
 #
 # POOL CREATION is installer-time, NOT declarative (NixOS imports, never
 # creates). Run from the NixOS live ISO (runbook: scratch/nas-install-
