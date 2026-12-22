@@ -138,9 +138,15 @@
     requiredBy = [ "docker.service" "nfs-server.service" ];
     wantedBy = [ "multi-user.target" ];
     serviceConfig = {
-      type = "oneshot";
-      remainAfterExit = true;
-      ExecStart = "${pkgs.bash}/bin/bash -c ''${pkgs.zfs}/bin/zpool import -c /etc/zfs/zpool.cache -a || true; ''${pkgs.zfs}/bin/zfs load-key tank fast || true; ''${pkgs.zfs}/bin/zfs mount -a";
+      Type = "oneshot";
+      RemainAfterExit = true;
+      # NOTE: the -c script must be quoted as a single systemd token.
+      # ''${x} inside a double-quoted Nix string renders LITERAL ''
+      # characters; systemd then feeds bash an empty -c string and
+      # bare zpool as $0 (usage error, exit 2). Escaped double quotes
+      # are the working shape. Keys live on dataset roots (fast/csi,
+      # tank/*), never on the pools, so load-key takes -a.
+      ExecStart = "${pkgs.bash}/bin/bash -c \"${pkgs.zfs}/bin/zpool import -c /etc/zfs/zpool.cache -a || true; ${pkgs.zfs}/bin/zfs load-key -a || true; ${pkgs.zfs}/bin/zfs mount -a\"";
     };
   };
   # Stable hostId for pool reservations (multi-host safety when the
