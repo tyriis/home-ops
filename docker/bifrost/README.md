@@ -86,10 +86,13 @@ applies `docker/.doco-cd.bifrost.yaml`. Before the first deploy:
     docker run --rm -v new-api_data:/data alpine chown 1001:1001 /data
     ```
 
-  - `WEB_HOST=0.0.0.0` publishes the port on **all bifrost interfaces** (LAN-reachable).
-    Because the setup endpoint is unauthenticated until the admin account exists, complete
-    the web setup wizard **immediately** on first boot from a trusted machine, enable 2FA,
-    and restrict port 3000 with a host firewall allow-list.
+  - `WEB_HOST=127.0.0.1` publishes the port on loopback only. Traefik reaches the
+    gateway over the internal `apps` network, and the host nftables input policy
+    drops all new connections but 22 — a wider bind adds exposure, not reachability.
+    On a fresh install, complete the web setup wizard **immediately** (the setup
+    endpoint is unauthenticated until the admin account exists) and enable 2FA;
+    if a first-boot browser from another machine is unavoidable, bind `0.0.0.0`
+    only for that window and revert.
 - traefik first deploy (before the service starts):
   - Set the Let's Encrypt registration email in `docker/bifrost/traefik/.env`
     (uncomment `ACME_EMAIL=`) — compose fails fast until it is provided.
