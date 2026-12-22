@@ -14,9 +14,12 @@ It operates on the LAN only. Tailscale is not deployed on this host.
 
 ## What it hosts
 
-- **new-api** — LLM API gateway ([ai.techtales.io](https://ai.techtales.io), port `3000`).
+- **new-api** — LLM API gateway ([ai.techtales.io](https://ai.techtales.io), port `3000`, host
+  loopback only. Traefik serves the public name over 443. It reaches the container on the
+  internal `apps` network).
 - **traefik** — LAN reverse proxy on `80`/`443`.
-- **sparkDash** — DGX Spark monitoring dashboard (port `8080`).
+- **sparkDash** — DGX Spark monitoring dashboard (port `5555`, host loopback only. It dials
+  the Spark devices over the LAN).
 
 ## Deployment
 
@@ -59,8 +62,12 @@ Verify the live state instead of trusting this page. All probes run over SSH as 
   `systemd-run --on-active=180s <previous-generation>/bin/switch-to-configuration switch`. Disarm it
   only after you prove fresh SSH sessions work. Note: `systemctl abort` leaves a transient timer
   pending. Stop it explicitly.
-- An nftables service restart mid-run flushes Docker's iptables-nft tables. Restart docker right
-  after to re-sync published ports. Cold boot has no such race because dockerd starts after nftables.
+- An nftables service restart mid-run deletes Docker's iptables-nft tables. The unit fixes this
+  itself: `nftables.service` carries an `ExecStartPost` step that restarts docker when docker is
+  already active (guard in `nixos/modules/hardening.nix`). Prove it with `systemctl cat
+nftables.service` and `nft list tables` — `table ip nat` must be present. Hardening verify
+  audits the same fact as `docker_nft_tables`. Cold boot has no such race because dockerd starts
+  after nftables, and the guard skips then.
 
 ## Documentation
 
