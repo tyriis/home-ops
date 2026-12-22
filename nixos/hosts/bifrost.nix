@@ -9,14 +9,14 @@
 
   networking.hostName = "bifrost";
 
-  # One door, one admin. bifrost's SSH is for the jarvis host only — the
-  # user has no direct SSH path here, jarvis does all administration, and
-  # jarvis holds a UniFi fixed-lease reservation at 192.168.30.100
-  # (use_fixedip verified 2026-12-22). Everything else is dropped before
-  # sshd, which also drains the chronic scanner noise from the logs.
-  # Recovery if the reservation ever moves: initrd SSH :2222 boots outside
+  # SSH door, named guests only: jarvis (fleet admin box, all automation)
+  # and red (the user's workstation, for hands-on sessions). Both hold
+  # UniFi fixed-lease reservations (192.168.30.100 / .20, use_fixedip
+  # verified 2026-12-22). Everything else is dropped before sshd, which
+  # also drains the chronic scanner noise from the logs.
+  # Recovery if a reservation ever moves: initrd SSH :2222 boots outside
   # this ruleset; edit security.hardening.sshAllowFrom and reboot.
-  security.hardening.sshAllowFrom = [ "192.168.30.100" ];
+  security.hardening.sshAllowFrom = [ "192.168.30.100" "192.168.30.20" ];
 
   # Verify-suite reality for this host's listener set. The gateway publishes
   # on loopback (docker/bifrost/new-api/.env) and sparkDash on 127.0.0.1:5555;
