@@ -174,5 +174,11 @@ spec:
                 subPath: cache
               - path: /.cache
                 subPath: dotCache
+      cache:
+        type: emptyDir
+        advancedMounts:
+          server:
+            app:
+              - path: /cache
       tmp:
         type: emptyDir
