@@ -119,7 +119,7 @@ port: 7445
 apiVersion: v1alpha1
 kind: KubeExternalManifestConfig
 name: gateway-api
-url: https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/experimental-install.yaml
+url: https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.1/experimental-install.yaml
 ---
 apiVersion: v1alpha1
 kind: KubeExternalManifestConfig
