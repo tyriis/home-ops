@@ -18,13 +18,20 @@
   # this ruleset; edit security.hardening.sshAllowFrom and reboot.
   security.hardening.sshAllowFrom = [ "192.168.30.100" "192.168.30.20" ];
 
+  # LLMNR off: systemd-resolved was answering name-resolution fallbacks on
+  # TCP+UDP 5355 at 0.0.0.0. Nothing on this host resolves names through
+  # LLMNR (LAN names come from UniFi DNS, tailnet names from tailscaled), so
+  # the listener is removed rather than merely tolerated.
+  services.resolved.llmnr = "no";
+
   # Verify-suite reality for this host's listener set. The gateway publishes
   # on loopback (docker/bifrost/new-api/.env) and sparkDash on 127.0.0.1:5555;
   # Traefik keeps the intentional LAN-facing 80/443 (nftables still admits
-  # only 22 for new connections). Defaults would flag 5555/80/443 red.
+  # only 22 for new connections). 5355 is absent from both lists: with LLMNR
+  # disabled no process may hold it again, and a return flags red.
   services.hardenVerify = {
-    publicAllowPorts = [ 22 5355 80 443 ];
-    loopbackAllowPorts = [ 8429 9100 9500 9633 9120 8080 53 5355 5555 ];
+    publicAllowPorts = [ 22 80 443 ];
+    loopbackAllowPorts = [ 8429 9100 9500 9633 9120 8080 53 ];
   };
 
   # Tailscale subnet-router role: rp_filter must trust tailscaled's fwmark
