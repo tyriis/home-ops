@@ -24,9 +24,20 @@ let
   # 26.11 version bump, the old branch misroutes LOUD — assert at gate
   # time, never silently.
   journaldSettingsRender = lib.versionAtLeast lib.version "26.11";
+
+  # SSH door policy. Default keeps today's any-source accept (LAN is
+  # edge-protected by the gateway). A host whose sole admin path is one
+  # workstation can pin security.hardening.sshAllowFrom to that address
+  # list, so scans never reach sshd at all. Escape lane when narrowing:
+  # the initrd SSH on :2222 runs before this ruleset loads.
+  sshSrc = config.security.hardening.sshAllowFrom;
+  sshSrcPrefix =
+    if sshSrc == [ "0.0.0.0/0" ] then ""
+    else "ip saddr { ${lib.concatStringsSep ", " sshSrc} } ";
 in
 {
   imports = [
+    ./hardening-options.nix
     # journald: survive reboots, and prove the log was not edited afterwards.
     (lib.optionalAttrs journaldSettingsRender {
       services.journald.settings.Journal = {
@@ -84,8 +95,8 @@ in
           icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert } accept
           meta l4proto icmpv6 icmpv6 type nd-redirect drop
 
-          # SSH: any source (LAN is edge-protected by the gateway), throttled
-          tcp dport 22 ct state new limit rate 30/minute burst 20 packets accept
+          # SSH: throttled; source set by security.hardening.sshAllowFrom
+          ${sshSrcPrefix}tcp dport 22 ct state new limit rate 30/minute burst 20 packets accept
 
           # Container hairpin: an in-bridge reverse proxy (traefik) reaches
           # host-published backends via the docker0 gateway address, so those
