@@ -16,7 +16,7 @@ services:
   hindsight:
     container_name: ${CONTAINER_NAME:-hindsight}
     # renovate: datasource=docker
-    image: ghcr.io/vectorize-io/hindsight:1.4.0@sha256:608bcc867c373e7f2728d192b1c24def4f45ccbf2b31b3275fe16296ed2d59a2
+    image: ghcr.io/vectorize-io/hindsight:1.4.1@sha256:d0d945aebef83315ed7e6347a2472849b28fb0107987dc80eef6d35dc74d3c8a
     mem_limit: 6g
     pids_limit: 512
     user: "${USER_ID:-1000}:${GROUP_ID:-1000}"
