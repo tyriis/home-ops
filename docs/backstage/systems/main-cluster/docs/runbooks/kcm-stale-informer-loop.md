@@ -10,9 +10,9 @@ E1102 18:47:57.896793 1 reflector.go:227] "Failed to watch" err="failed to list
 logger="UnhandledError" reflector=".../metadatainformer/informer.go:146"
 ```
 
-The garbage collector keeps a metadata informer per resource type it has seen.
-When a CRD is deleted (typically an operator offboard), the informer for that
-resource keeps watching a now-removed GVR. A 404 never invalidates a stale
+The garbage collector keeps a metadata informer per resource type it sees.
+When you delete a CRD (typically an operator offboard), the informer for that
+resource keeps watching a now-deleted GVR. A 404 never invalidates a stale
 reflector, so it retries forever. Only a KCM process restart clears it: the
 fresh process reads discovery at startup and never recreates the informer.
 
@@ -28,11 +28,11 @@ definition.
 | Alert     | `KCMStaleInformerLoop` (vmalert, VictoriaLogs, evaluated from utility)                                                                            |
 | Severity  | warning                                                                                                                                           |
 | Pages     | no                                                                                                                                                |
-| Impact    | Log growth (~7 lines/min) and ~2 wasted 404s/min against the API server. Cosmetic. The GC itself is unaffected — verify below before remediating. |
+| Impact    | Log growth (~7 lines/min) and ~2 wasted 404s/min against the API server. Cosmetic. The GC itself stays healthy — verify below before remediating. |
 
 ## Detection
 
-Confirm the loop and its rate on each control-plane node:
+Verify the loop and its rate on each control-plane node:
 
 ```sh
 for p in talos01 talos02 talos03; do
@@ -44,10 +44,10 @@ done
 
 One node with a large count, the others at 0, is the signature.
 
-## Pre-check — rule out real GC damage
+## Pre-verify — rule out real GC damage
 
-The loop is cosmetic only if the GC is still working. Check for objects stuck
-in termination (expect zero; a growing set means a different problem):
+The loop is cosmetic only if the GC is still working. Look for objects stuck
+in termination (expect zero. A growing set means a different problem):
 
 ```sh
 kubectl --context readonly@main get pods -A -o json \
@@ -56,7 +56,7 @@ kubectl --context readonly@main get pods -A -o json \
 
 ## Remediation
 
-Delete the affected pod. Talos regenerates it automatically; expect a few
+Delete the affected pod. Talos regenerates it automatically. Expect a few
 seconds of KCM downtime on that node (leader election re-homes).
 
 ```sh
@@ -82,9 +82,9 @@ informer, so any placement is fine.
 
 ## Notes
 
-- Recurs on every offboard that removes CRDs; first seen 2026-11-02, onset to
+- Recurs on every offboard that deletes CRDs. First seen 2026-11-02, onset to
   the second after the `cnpg-system/dbman` Flux garbage collection deleted the
   dbman operator's release.
-- No functional data path is involved; this can wait for a convenient window.
+- No functional data path takes part. This can wait for a convenient window.
 - The trigger condition is structural upstream behaviour — a permanent fix
   belongs in client-go informer invalidation on 404, not in this cluster.

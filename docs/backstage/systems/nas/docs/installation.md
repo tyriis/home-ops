@@ -107,7 +107,7 @@ talosctl apply-config --insecure \
   --file clusterconfig/nas-nas01.yaml
 ```
 
-Assure your TALCONFIG env variable is set
+Assure you set the TALCONFIG env variable
 
 ```bash
 env | grep TALOSCONFIG

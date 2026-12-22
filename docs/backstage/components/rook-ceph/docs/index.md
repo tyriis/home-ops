@@ -5,8 +5,8 @@
 The `rook-ceph` component is a storage operator for Kubernetes, leveraging the power of Ceph, a highly scalable and resilient storage system.
 It abstracts the complexity of deploying and managing Ceph storage clusters, making it easy to provision, scale, and maintain Ceph within your Kubernetes environment.
 With `rook-ceph`, you can leverage Ceph's capabilities for object storage, block storage, and file systems in a cloud-native way.
-It provides seamless integration with Kubernetes, allowing you to use standard Kubernetes primitives for managing storage.
-This component is part of Rook, an open-source cloud-native storage orchestrator, providing the platform, framework, and support for a diverse set of storage solutions to natively integrate with cloud-native environments.
+It provides direct integration with Kubernetes, allowing you to use standard Kubernetes primitives for managing storage.
+This component is part of Rook, an open-source cloud-native storage orchestrator. Rook provides the platform, framework, and support for diverse storage solutions that integrate with cloud-native environments.
 
 ## setup
 

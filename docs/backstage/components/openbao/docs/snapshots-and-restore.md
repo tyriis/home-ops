@@ -58,7 +58,7 @@ Restore the snapshot:
 bao operator raft snapshot restore -force /openbao/raft.snap
 ```
 
-Verify:
+Check:
 
 ```shell
 bao status

@@ -22,5 +22,5 @@ Get `SA_TOKEN`:
 kubectl get secret openbao-auth -n secops -o jsonpath="{.data.token}"
 ```
 
-**Important**: service account tokens must be updated when the service account
-is recreated.
+**Important**: update the service account tokens when Terraform recreates the
+service account.

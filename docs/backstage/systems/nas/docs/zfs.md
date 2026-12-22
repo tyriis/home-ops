@@ -122,7 +122,7 @@ echo "my-secret-key0123456789" > /host/var/lib/zfs/encryption.key
 chmod 600 /host/var/lib/zfs/encryption.key
 ```
 
-### check if the pool can be imported
+### verify if the pool can be imported
 
 ```console
 chroot /host zpool import

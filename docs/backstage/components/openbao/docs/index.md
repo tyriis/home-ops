@@ -4,7 +4,7 @@ OpenBao is a secrets and encryption management system. It is a fork of HashiCorp
 Vault. It runs in the `secops` namespace of the utility cluster.
 
 The cluster uses the OpenBao `static` Auto Unseal. OpenBao reads the unseal key
-from an environment variable at start. No manual unseal is needed in normal
+from an environment variable at start. Normal operation needs no manual unseal.
 operation. See [unseal](unseal.md) for details.
 
 ## Facts

@@ -7,7 +7,7 @@
 
 ## User Manual
 
-<!-- This section provides detailed instructions on how to use the system, including how to perform specific tasks and how to navigate the system's user interface. -->
+<!-- This section gives instructions for using the system: specific tasks and the user interface. -->
 
 ### Troubleshooting Guide
 
@@ -32,7 +32,7 @@ talosctl upgrade --nodes 192.168.1.53 \
 talosctl -n 192.168.1.53 reset --graceful=false --reboot --system-labels-to-wipe=EPHEMERAL
 ```
 
-when upgrading from 1.7.1 to 1.7.2 network connectivity was not established after reset, a hard power cycle was required
+when upgrading from 1.7.1 to 1.7.2 network connectivity did not establish after reset, you needed a hard power cycle
 
 2. assure everything is working again
 
@@ -63,10 +63,10 @@ NODE           ID                 HOSTNAME   PEER URLS                   CLIENT 
 
 ### Maintenance and Support
 
-<!-- This section provides information on how to maintain and support the system, including how to perform regular backups, how to troubleshoot issues, and how to contact support if needed. -->
+<!-- This section covers maintenance and support: backups, troubleshooting, and contacting support. -->
 
 ### Appendix
 
 <!-- This section may include additional information, such as technical diagrams, code samples, or other supplementary material that may be useful to users or developers. -->
 
-<!-- Overall, system documentation should provide a comprehensive and detailed reference guide for users, developers, and other stakeholders who need to understand and work with the system. -->
+<!-- Overall, the documentation is a reference guide for users, developers, and other stakeholders. -->

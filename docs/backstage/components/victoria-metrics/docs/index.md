@@ -4,18 +4,18 @@ One `VMSingle` in `observability` on the utility cluster holds the metrics of bo
 behind `vmauth` at [https://metrics.techtales.io](https://metrics.techtales.io), keeps 30d of data
 on a 50Gi `local-nvme` volume, and runs in dual run beside the Prometheus of each cluster.
 
-Agents write; every other client reads through `vmauth`.
+Agents write. Every other client reads through `vmauth`.
 
 ## Writers
 
 - **main** — headless `VMAgent`, `statefulMode: true` on a 5Gi `ceph-block` PVC, so a WAN gap or a
-  store restart is buffered instead of dropped. Writes to `https://metrics.techtales.io/api/v1/write`.
+  vmagent buffers a store restart instead of dropping writes. Writes to `https://metrics.techtales.io/api/v1/write`.
   Source: [`kubernetes/main/apps/observability/victoria-metrics/app/`](https://github.com/tyriis/home-ops/tree/main/kubernetes/main/apps/observability/victoria-metrics/app)
 - **utility** — stateless `VMAgent`, no queue: the store is local, so buffering buys nothing. Writes
   to `vmauth.observability.svc.cluster.local:8427` with its own `utility-metrics` token.
   Source: [`kubernetes/utility/apps/observability/victoria-metrics/app/`](https://github.com/tyriis/home-ops/tree/main/kubernetes/utility/apps/observability/victoria-metrics/app)
 
-Both agents run `selectAllByDefault: true`; the default scrape interval is `1m`, with per-object
+Both agents run `selectAllByDefault: true`. The default scrape interval is `1m`, with per-object
 overrides (`10s` for `cilium-*` and the kubelet cadvisor scrape, `30s` for `volsync` and `tuppr`).
 
 ## The `cluster` label
@@ -40,7 +40,7 @@ curl -s -G -H "Authorization: Bearer $T" --data-urlencode 'query=count by (clust
   'https://metrics.techtales.io/prometheus/api/v1/query'
 ```
 
-Both `main` and `utility` must be present. A missing cluster means that agent is not writing; a
+Both `main` and `utility` must be present. A missing cluster means that agent is not writing. A
 missing job inside a cluster means a scrape object selects nothing.
 
 ## Vendored kube-prometheus-stack rules

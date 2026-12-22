@@ -52,14 +52,14 @@ Then `kubectl --context readonly@utility get nodes`.
   services looping `Waiting` during a maintenance boot is normal
   pre-install state (upstream-confirmed). Trust only
   `UnattendedInstallStatus` phases.
-- **Installer image is derived** at render time from schematic + version — do
+- **The render derives the installer image** at render time from schematic + version — do
   not pin it in node patches.
 
 ## After join
 
-- Record wwIDs + MAC in the disk inventory / this page; reserve the DHCP
+- Record wwIDs + MAC in the disk inventory / this page. Reserve the DHCP
   address.
 - Regenerate the client config:
   `task talos:talosconfig cluster=utility nodes="192.168.100.31 <new-ip>"`
   (requires the sops identity — run from an admin shell).
-- Verify: see the probe table in the [overview](index.md).
+- Confirm: see the probe table in the [overview](index.md).
