@@ -9,6 +9,15 @@
 
   networking.hostName = "bifrost";
 
+  # Verify-suite reality for this host's listener set. The gateway publishes
+  # on loopback (docker/bifrost/new-api/.env) and sparkDash on 127.0.0.1:5555;
+  # Traefik keeps the intentional LAN-facing 80/443 (nftables still admits
+  # only 22 for new connections). Defaults would flag 5555/80/443 red.
+  services.hardenVerify = {
+    publicAllowPorts = [ 22 5355 80 443 ];
+    loopbackAllowPorts = [ 8429 9100 9500 9633 9120 8080 53 5355 5555 ];
+  };
+
   # Tailscale subnet-router role: rp_filter must trust tailscaled's fwmark
   # on marked forwarded connections; the router check warns while this is 0.
   boot.kernel.sysctl."net.ipv4.conf.all.src_valid_mark" = "1";

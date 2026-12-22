@@ -280,7 +280,13 @@ in
     systemd.timers.harden-verify = {
       wantedBy = [ "timers.target" ];
       timerConfig = {
-        OnBootSec = "90s";
+        # 300s, not 90s: the suite audits published container ports
+        # (ports_allow), and at 90s the docker stacks had not finished
+        # binding — the boot run passed while a red violation existed
+        # (bifrost, 2026-12-19). Late enough for restart=unless-stopped
+        # containers to converge, early enough to alert before the
+        # first OnUnitActiveSec pass.
+        OnBootSec = "300s";
         OnUnitActiveSec = cfg.interval;
         RandomizedDelaySec = "60s";
       };
