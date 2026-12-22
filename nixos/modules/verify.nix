@@ -228,6 +228,11 @@ in
         probe docker_no_tcp_listen bash -c '! ss -tln | grep -qE ":237[56][[:space:]]"'
         probe docker_group_members test "$(getent group docker | cut -d: -f4 | tr "," "\n" | grep -v "^$" | sort -u | paste -sd, -)" = "${lib.concatStringsSep "," (config.users.groups.docker.members or [])}"
         probe docker_socket_only test -S /var/run/docker.sock
+        # Docker's iptables-nft shim must exist: an nftables service restart
+        # deletes recorded tables including ip nat, which strands every
+        # published port while ports_allow still reads green (PR #12696
+        # incident class). Absent shim tables = the DNAT path is gone.
+        probe docker_nft_tables bash -c 'nft list tables | grep -q "^table ip nat$"'
 
         # ---- listener allowlist (fail closed) ---------------------------------
         # baseline-exists: sshd must be listening, or the audit saw a dead
