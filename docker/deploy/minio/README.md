@@ -1,7 +1,7 @@
 # minio
 
 S3-compatible object store for the clusters, running the `pgsty/silo` image.
-This directory holds the shared compose template; each host runs its own instance against a local
+This directory holds the shared compose template. Each host runs its own instance against a local
 data path.
 
 ## Layout
@@ -10,18 +10,18 @@ data path.
 - `docker/synology/minio/compose.yaml`: synology include shim (`project_directory: .`) plus the json-file logging labels VictoriaLogs needs
 - `docker/synology/minio/.env`: `TARGET=synology`, `DATA_PATH=/volume1/minio/data`, `USER_ID=1026`, `GROUP_ID=100`
 - `docker/synology/minio/sops.env`: synology encrypted dotenv
-- `docker/truenas/minio/compose.yaml`: truenas include shim, identical to the synology one
-- `docker/truenas/minio/.env`: `TARGET=truenas`, `DATA_PATH=/mnt/tank/minio`, `USER_ID=3000`, `GROUP_ID=3000`
-- `docker/truenas/minio/sops.env`: truenas encrypted dotenv
-- `docker/.doco-cd.synology.yaml` and `docker/.doco-cd.truenas.yaml`: doco-cd registration per host
+- `docker/nas/minio/compose.yaml`: nas include shim, identical to the synology one
+- `docker/nas/minio/.env`: `TARGET=nas`, `DATA_PATH=/mnt/tank/minio`, `USER_ID=3000`, `GROUP_ID=3000`
+- `docker/nas/minio/sops.env`: nas encrypted dotenv
+- `docker/.doco-cd.synology.yaml` and `docker/.doco-cd.nas.yaml`: doco-cd registration per host
 
 ## Ports
 
 - `9000`: S3 API, published on all interfaces (`API_PORT` overrides).
 - `9001`: console, published on all interfaces (`CONSOLE_PORT` overrides).
 
-TLS terminates in front of the host: Traefik on the NAS (`docker/truenas/traefik`) serves
-`s3.techtales.io` (API) and `minio.techtales.io` (console); the Synology DSM reverse proxy serves the
+TLS terminates in front of the host: Traefik on the NAS (`docker/nas/traefik`) serves
+`s3.techtales.io` (API) and `minio.techtales.io` (console). The Synology DSM reverse proxy serves the
 `*.synology.techtales.io` equivalents. A proxy target change on either host must keep the
 published ports in step.
 
@@ -30,14 +30,14 @@ published ports in step.
 Metrics v3 is served on the S3 API listener (`9000`), not the console: `GET /minio/metrics/v3`. The v2
 paths (`/minio/v2/metrics/{cluster,node,bucket,resource}`) still answer but are unused here — one v3
 scrape replaces the v2 cluster+node+resource trio, and the Console speaks v3. The vmagent scrapes it
-as job `minio`, using the token below — on truenas first; the Synology job lands with that host's token.
+as job `minio`, using the token below — on nas first. The Synology job lands with that host's token.
 
-`MINIO_PROMETHEUS_AUTH_TYPE` stays at its default `jwt`; `public` is not used because it serves bucket
+`MINIO_PROMETHEUS_AUTH_TYPE` stays at its default `jwt`. `public` is not used because it serves bucket
 names, sizes and object counts unauthenticated. No `MINIO_PROMETHEUS_*` key belongs in this `sops.env`.
 
 The endpoint authorises the token: `admin:Prometheus` is the exact least-privilege action, and the
 built-in `readonly` policy is not enough (403). Per host, open a shell in that host's container
-(`docker exec -it minio sh`; `mc` is the image's alias for `mcli`) and run:
+(`docker exec -it minio sh`, where `mc` is the image's alias for `mcli`) and run:
 
 ```sh
 mc alias set admin http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
@@ -49,14 +49,14 @@ mc alias set scrape http://127.0.0.1:9000 prometheus <secret>
 mc admin prometheus generate scrape --api-version v3
 ```
 
-The generated block keeps `job_name: minio-job` and `scheme: http`; take only its `bearer_token` — our
-job is `minio`. That token is signed with the user's secret and expires in ~100 years, so it is a filed
+The generated block keeps `job_name: minio-job` and `scheme: http`. Take only its `bearer_token` — our
+job is `minio`. That token is signed with the user's secret and expires in ~100 years. It is a filed
 credential: rotating the secret silently breaks the scrape.
 
 Put it in the **vmagent** env as `MINIO_METRICS_TOKEN` in `docker/<host>/vmagent/sops.env` — on the
-owning host, or anywhere that has that host's age key in `SOPS_AGE_KEY_FILE`. doco-cd redeploys vmagent;
-until then the job reports `up == 0` (403). Verify in the central store with `up{job="minio"}` and
-`count by (host) ({__name__=~"minio_.*"})`; series carry `host` and no `cluster`.
+owning host, or anywhere that has that host's age key in `SOPS_AGE_KEY_FILE`. doco-cd redeploys vmagent.
+Until then the job reports `up == 0` (403). Verify in the central store with `up{job="minio"}` and
+`count by (host) ({__name__=~"minio_.*"})`. Series carry `host` and no `cluster`.
 
 The Console Metrics page needs a read path into the central store and host tokens are write-only, so
 console wiring is out of scope.
@@ -68,19 +68,19 @@ Two files per host, with different reach:
 - `.env` is interpolation only. doco-cd hands it to compose, never to the container. It sets `TARGET`, `DATA_PATH`, `USER_ID` and `GROUP_ID`.
 - `sops.env` reaches the container through the template's `env_file:`. Both hosts set `MINIO_ROOT_USER`,
   `MINIO_ROOT_PASSWORD` (minimum 8 characters) and `MINIO_BROWSER_REDIRECT_URL` (console redirect
-  target after login). truenas adds `MINIO_SERVER_URL` (base URL for presigned URLs); synology also
-  sets `MINIO_STORAGE_CLASS_RRS`, `MINIO_STORAGE_CLASS_STANDARD` and `MINIO_UPDATE`.
+  target after login). The `nas` host adds `MINIO_SERVER_URL` (base URL for presigned URLs). Synology
+  also sets `MINIO_STORAGE_CLASS_RRS`, `MINIO_STORAGE_CLASS_STANDARD` and `MINIO_UPDATE`.
 
-`sops.env` is age-encrypted per host recipient as declared in `.sops.yaml`; `.env` stays plaintext
-and carries no secret.
+`sops.env` is age-encrypted per host recipient as declared in `.sops.yaml`. The `.env` file stays
+plaintext and carries no secret.
 
-## Manual decrypt check
+## Manual decryption
 
 ```bash
-sops --decrypt docker/truenas/minio/sops.env
+sops --decrypt docker/nas/minio/sops.env
 ```
 
-Key names stay readable without decrypting (`grep -oE '^MINIO_[A-Z_]+' docker/truenas/minio/sops.env`); only
+Key names stay readable without decrypting (`grep -oE '^MINIO_[A-Z_]+' docker/nas/minio/sops.env`). Only
 the values are encrypted. Decryption itself works only on the owning host, or wherever that host's age private
 key is present. The key is not in this repository, so a run elsewhere fails with
 `identity did not match any of the recipients`.
@@ -94,7 +94,7 @@ key is present. The key is not in this repository, so a run elsewhere fails with
 
 volsync restic, CNPG barman-cloud (main cluster, immich, forgejo), pocket-id litestream, the Atlantis
 state backend and the terraform-minio provider all read this endpoint. The bucket keys live in the
-data directory, so they survive a supervisor or image change; the endpoints must not.
+data directory, so they survive a supervisor or image change. The endpoints must not.
 
 ## Notes
 

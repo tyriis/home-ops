@@ -1,0 +1,91 @@
+---
+# One-shot NFS CSI benchmark against the fast/csi lane (870 EVO on nas).
+# NOT under the Flux-reconciled apps path — apply by hand:
+#   kubectl --context readonly@main apply -f nfs-nas-fio.yaml
+#   kubectl --context readonly@main -n storage-bench logs job/nfs-nas-fio -f
+# Teardown after reading results:
+#   kubectl --context readonly@main delete ns storage-bench
+# Physical footprint is ~41 GiB inside a nominally 1 Ti PVC: the fast pool
+# is a 465 GiB device shared with the docker data-root — never let a bench
+# fill it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: storage-bench
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nfs-nas-bench
+  namespace: storage-bench
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nfs-nas
+  resources:
+    requests:
+      storage: 1Ti
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: nfs-nas-fio
+  namespace: storage-bench
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 5400
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: fio
+          image: xridge/fio:3.13-r1@sha256:625a4f1896c0ad68fa33253d8f393e50be456754c694b974ac5570b9ce2ef840
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          command:
+            - sh
+            - -c
+          args:
+            - |
+              set -eu
+              echo "== mount under test =="
+              mount | grep ' /data ' || true
+              df -h /data
+              mkdir -p /data/bench
+              run() {
+                echo
+                echo "=================================================================="
+                echo "== $1"
+                echo "=================================================================="
+                shift
+                fio --group_reporting --direct=1 --output-format=normal "$@"
+              }
+              run "seq-write-1M (32 GiB total)"  --name=seqw --directory=/data/bench --rw=write    --bs=1M  --size=4G  --numjobs=8 --iodepth=8
+              run "seq-read-1M (32 GiB reuse)"   --name=seqw --directory=/data/bench --rw=read     --bs=1M  --size=4G  --numjobs=8 --iodepth=8
+              run "rand-write-4K (8 GiB total)"  --name=rndw --directory=/data/bench --rw=randwrite --bs=4k --size=1G  --numjobs=8 --iodepth=32
+              run "rand-read-4K (8 GiB reuse)"   --name=rndw --directory=/data/bench --rw=randread  --bs=4k --size=1G  --numjobs=8 --iodepth=32
+              run "sync-write-4K fsync (4 GiB, NFS sync-write truth)" --name=syncw --directory=/data/bench --rw=write --bs=4k --size=1G --numjobs=4 --iodepth=1 --fsync=1
+              echo
+              echo "== cleanup =="
+              rm -rf /data/bench
+              echo "BENCH COMPLETE"
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: "2"
+              memory: 2Gi
+              ephemeral-storage: 1Gi
+            limits:
+              memory: 4Gi
+              ephemeral-storage: 10Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: nfs-nas-bench

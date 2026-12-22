@@ -9,6 +9,35 @@
 
   networking.hostName = "bifrost";
 
+  # SSH door, named guests only: jarvis (fleet admin box, all automation)
+  # and red (the user's workstation, for hands-on sessions). Both hold
+  # UniFi fixed-lease reservations (192.168.30.100 / .20, use_fixedip
+  # verified 2026-12-22). Everything else is dropped before sshd, which
+  # also drains the chronic scanner noise from the logs.
+  # Recovery if a reservation ever moves: initrd SSH :2222 boots outside
+  # this ruleset; edit security.hardening.sshAllowFrom and reboot.
+  security.hardening.sshAllowFrom = [ "192.168.30.100" "192.168.30.20" ];
+
+  # LLMNR off: systemd-resolved was answering name-resolution fallbacks on
+  # TCP+UDP 5355 at 0.0.0.0. Nothing on this host resolves names through
+  # LLMNR (LAN names come from UniFi DNS, tailnet names from tailscaled), so
+  # the listener is removed rather than merely tolerated.
+  services.resolved.llmnr = "no";
+
+  # Verify-suite reality for this host's listener set. The gateway publishes
+  # on loopback (docker/bifrost/new-api/.env) and sparkDash on 127.0.0.1:5555;
+  # Traefik keeps the intentional LAN-facing 80/443 (nftables still admits
+  # only 22 for new connections). 5355 is absent from both lists: with LLMNR
+  # disabled no process may hold it again, and a return flags red.
+  services.hardenVerify = {
+    publicAllowPorts = [ 22 80 443 ];
+    loopbackAllowPorts = [ 8429 9100 9500 9633 9120 8080 53 ];
+  };
+
+  # Tailscale subnet-router role: rp_filter must trust tailscaled's fwmark
+  # on marked forwarded connections; the router check warns while this is 0.
+  boot.kernel.sysctl."net.ipv4.conf.all.src_valid_mark" = "1";
+
   # Addressing: DHCP, no host-static block. One addressing source per
   # link, and it is the network — proven the hard way as bifrostix with
   # .180/.231 on one NIC (2026-11-16: kernel answers probes for the

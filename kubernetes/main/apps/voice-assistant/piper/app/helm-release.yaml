@@ -8,14 +8,9 @@ spec:
   driftDetection:
     mode: enabled
   interval: 30m
-  chart:
-    spec:
-      chart: app-template
-      version: 5.3.0
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: piper
   install:
     remediation:
       retries: -1
@@ -35,7 +30,7 @@ spec:
           app:
             image:
               repository: rhasspy/wyoming-piper
-              tag: 2.5.5@sha256:9b15f47149d15cca372ab198bd7968b48489fde40e5908c906236f748f969839
+              tag: 2.5.7@sha256:c20e2b4db66e4deafab706bc9200243f6848e87d42e17aa9c7c22b7f8b9d7020
             args:
               - --voice
               - en_US-lessac-medium

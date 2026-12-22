@@ -1,5 +1,0 @@
----
-# project_directory: . keeps relative paths in the shared compose resolving against this host dir — see docker/README.md
-include:
-  - path: ../../deploy/olah/compose.yaml
-    project_directory: .

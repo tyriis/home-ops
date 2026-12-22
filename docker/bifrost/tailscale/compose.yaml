@@ -7,11 +7,9 @@ include:
 services:
   tailscale:
     environment:
-      # NixOS 6.18 kernel ships no ip_tables module; the image's iptables is
-      # legacy, so tailscaled must use nftables or its ts-input chain never loads.
-      # Carried over from bifrostix (PR #12113) — the bifrost rebuild from the
-      # shared deploy compose lost it; auto-detect picked legacy iptables and
-      # router config failed (2026-12-08).
+      # Trap: NixOS 6.18 kernel ships no ip_tables module; without this,
+      # tailscaled auto-picks legacy iptables and router config fails.
+      # Ref: PR #12113
       TS_DEBUG_FIREWALL_MODE: nftables
     volumes:
       - type: volume

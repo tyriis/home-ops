@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ./external-secret.yaml
   - ./helm-release.yaml
+  - ./oci-repository.yaml
   - ./backend.yaml
   - ./backend-traffic-policy.yaml
   - ./http-route.yaml

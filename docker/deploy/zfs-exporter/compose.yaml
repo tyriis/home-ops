@@ -1,0 +1,35 @@
+---
+services:
+  zfs-exporter:
+    # chroot needs CAP_SYS_CHROOT; the drop-to-nobody for the zpool/zfs child
+    # needs SETUID/SETGID. Everything else is dropped.
+    cap_add:
+      - SYS_CHROOT
+      - SETUID
+      - SETGID
+    cap_drop:
+      - ALL
+    # host net + loopback bind matches the sibling exporters: the host vmagent
+    # scrapes 127.0.0.1 only (docker/<host>/vmagent/scrape.yaml).
+    command:
+      - --web.listen-address=127.0.0.1:9134
+    container_name: zfs-exporter
+    devices:
+      - /dev/zfs
+    image: ghcr.io/pdf/zfs_exporter:v2@sha256:4a32a55665c5ebe54131adb735bdd9fdbc8f55df660b3d6a0390758b69f1c45d
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+        labels: "com.docker.compose.service,com.docker.compose.image,cd.doco.deployment.config.target,org.opencontainers.image.title,org.opencontainers.image.version"
+    mem_limit: 128m
+    network_mode: host
+    pids_limit: 128
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    # rslave is load-bearing: with a private mount a dataset the host unmounts
+    # stays mounted in the container and the host can never destroy it.
+    volumes:
+      - /:/host:ro,rslave

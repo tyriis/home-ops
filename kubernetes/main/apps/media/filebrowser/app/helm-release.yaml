@@ -6,14 +6,9 @@ metadata:
   name: &app filebrowser
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: app-template
-      version: 5.3.0
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: filebrowser
   install:
     remediation:
       retries: -1
@@ -33,7 +28,7 @@ spec:
           app:
             image:
               repository: gtstef/filebrowser
-              tag: 2.1.0-stable-slim@sha256:1396300152b59316f30edb468115acd3b8eaa3fc442dee1b5d8194b7be9b2fae
+              tag: 2.1.1-stable-slim@sha256:94aa03ec9780cb33f9c3cbfcb4ff1bf307909e8aa77b7cb9945d6c30b8e1b852
             securityContext:
               allowPrivilegeEscalation: false
               capabilities:

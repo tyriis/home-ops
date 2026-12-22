@@ -1,7 +1,8 @@
 ---
-status: accepted
+status: superseded
 date: 2026-09-13
 decision-makers: [tyriis]
+superseded-by: retirement of the red Ollama endpoint (2026-12-09, ollama/unsloth stacks removed from docker/red)
 ---
 
 # Protect red's Ollama with an OpenAI-style API key
@@ -13,7 +14,7 @@ through its LAN Traefik instance. The 2026-09-12 TLS design deliberately shipped
 authentication: Traefik terminates TLS, but anything that can reach the LAN can call the API,
 consume the GPU, and list/pull models.
 
-Ollama has no built-in API key support; upstream explicitly recommends a reverse proxy for this
+Ollama has no built-in API key support. Upstream explicitly recommends a reverse proxy for this
 (ollama/ollama#8536). Consumers speak the OpenAI contract — the `new-api` gateway on `bifrost`,
 OpenAI-compatible clients, and the Ollama Python/JS SDKs all send `Authorization: Bearer <key>`
 — so the gate has to accept that scheme. Open-source Traefik v3.7 has no native bearer/API-key
@@ -31,7 +32,7 @@ a forward-auth service, or a sidecar proxy.
 - Fail closed if the key is unavailable.
 - Follow red's existing include-shim + SOPS + per-host `.env`/`sops.env` conventions and keep the
   shared `docker/deploy/ollama` definition host-agnostic.
-- Minimal surface: gate only the Ollama route; `comfyui`/`gallery` are unchanged.
+- Minimal surface: gate only the Ollama route. `comfyui`/`gallery` stay unchanged.
 
 ## Considered Options
 
@@ -48,14 +49,14 @@ a forward-auth service, or a sidecar proxy.
 
 Chosen option: **Caddy sidecar gate (`ollama-auth`)**, because it preserves the OpenAI bearer
 contract while keeping all authentication code out of Traefik and avoiding the plugin-download
-coupling; Caddy is a stable, digest-pinnable official image and the same pattern already fronts
+coupling. Caddy is a stable, digest-pinnable official image and the same pattern already fronts
 every other red service.
 
 Concrete parameters:
 
 - `docker/red/ollama/compose.yaml` adds an `ollama-auth` service (`caddy:2.11-alpine`, digest-pinned)
   on the shared `apps` network. It owns the `ollama.tyriis.dev` Traefik router
-  (`traefik.http.services.ollama.loadbalancer.server.port=8080`); the `ollama` service keeps no
+  (`traefik.http.services.ollama.loadbalancer.server.port=8080`). The `ollama` service keeps no
   Traefik labels and no published host ports.
 - `docker/red/ollama/Caddyfile` listens on `:8080` and rejects requests whose `Authorization`
   header is not `Bearer <key>` with `401`, otherwise `reverse_proxy ollama:11434`.
@@ -67,17 +68,17 @@ Concrete parameters:
 - The gate is hardened like the rest of the host: `cap_drop: ALL`, `read_only`,
   `no-new-privileges`, tmpfs for `/tmp`, `/config`, `/data`. `NET_BIND_SERVICE` is added back via
   `cap_add` because the official Caddy image ships `/usr/bin/caddy` with the file capability
-  `cap_net_bind_service=ep`; with an empty bounding set the kernel refuses to `execve` it
+  `cap_net_bind_service=ep`. With an empty bounding set the kernel refuses to `execve` it
   (`operation not permitted`). The listener is `:8080` (unprivileged), so no other capability is
   needed.
 
 ### Consequences
 
-- Good, because the OpenAI-compatible contract is preserved end-to-end; Ollama's own `/v1` API is
+- Good, because the OpenAI-compatible contract is preserved end-to-end. Ollama's own `/v1` API is
   unchanged behind the gate.
 - Good, because no third-party module runs in Traefik and there is no `plugins.traefik.io`
   startup dependency.
-- Good, because the key stays out of git and out of container labels/`docker inspect`; rotation is
+- Good, because the key stays out of git and out of container labels/`docker inspect`. Rotation is
   a single `sops docker/red/ollama/sops.env` edit.
 - Good, because it reuses red's established include-shim + SOPS conventions and leaves
   `docker/deploy/ollama/compose.yaml` untouched for other hosts.
@@ -85,18 +86,18 @@ Concrete parameters:
 - Bad, because the official `ollama` CLI cannot send an arbitrary bearer header — CLI use must
   target a keyless local endpoint.
 - Bad, because consumers (`new-api`, Open WebUI, SDKs) must each be configured with both the key
-  and the TLS URL; the route now returns `401` by default.
+  and the TLS URL. The route now returns `401` by default.
 - Bad, because the Caddyfile env-var name must stay in sync with `sops.env`.
 
 ### Confirmation
 
-- End-to-end against a fake upstream: without a key or with a wrong key → `401`; with the correct
-  key → `200` (including `/v1/models`); with `OLLAMA_API_KEY` unset → `401` (fail-closed).
+- End-to-end against a fake upstream: without a key or with a wrong key → `401`. With the correct
+  key → `200` (including `/v1/models`). With `OLLAMA_API_KEY` unset → `401` (fail-closed).
 - `caddy validate` / `caddy adapt` on the committed Caddyfile is valid and emits the negated
   `Authorization` matcher plus `reverse_proxy ollama:11434`.
 - `docker compose -f docker/red/ollama/compose.yaml config` shows `ollama-auth` carrying the router
   labels, and no labels/ports on `ollama`.
-- Post-deploy: `curl https://ollama.tyriis.dev/api/tags` returns `401` without the key; `new-api`
+- Post-deploy: `curl https://ollama.tyriis.dev/api/tags` returns `401` without the key. `new-api`
   lists and uses the red models with the key configured.
 
 ## Pros and Cons of the Options
@@ -112,10 +113,10 @@ Concrete parameters:
 
 ### Traefik API-token plugin (Aetherinox/traefik-api-token-middleware)
 
-- Good, because no extra container is needed; it is configured as a Traefik middleware and supports
+- Good, because no extra container is needed. It is configured as a Traefik middleware and supports
   `Authorization: Bearer`.
 - Neutral, because the token is a plaintext constant and the plugin is small/single-maintainer.
-- Bad, because third-party Go code runs inside the TLS terminator and Traefik downloads/validates
+- Bad, because third-party Go code runs inside the TLS terminator and Traefik downloads and checks
   the plugin from `plugins.traefik.io` at every startup, disabling plugin middlewares if that call
   fails (fail-open on route availability).
 
@@ -128,8 +129,8 @@ Concrete parameters:
 ### Traefik ForwardAuth to a small auth service / oauth2-proxy
 
 - Good, because `ForwardAuth` is a built-in Traefik middleware and centralizes auth decisions.
-- Neutral, because a tiny service can validate the `Authorization` header.
-- Bad, because it adds and maintains another service; oauth2-proxy is OIDC/browser-oriented and
+- Neutral, because a tiny service can check the `Authorization` header.
+- Bad, because it adds and maintains another service. oauth2-proxy is OIDC/browser-oriented and
   overkill for one shared API key.
 
 ### nginx sidecar
@@ -152,7 +153,7 @@ Concrete parameters:
 ### No change
 
 - Good, because it is zero work and access is already limited to private-IP DNS + TLS.
-- Bad, because TLS is transport security only; anything on the LAN can use the GPU and read/pull
+- Bad, because TLS is transport security only. Anything on the LAN can use the GPU and read/pull
   models — the exact risk recorded in the 2026-09-12 spec.
 
 ## More Information

@@ -27,17 +27,11 @@
 <!-- [![cloudflare][cloudflare-shield]][cloudflare-url] -->
 <!-- PROJECT LOGO -->
 <br />
-  <img src="https://storage.googleapis.com/techtales-public-images/transparent-jacket-captain.png" alt="Logo" width="250" height="250" style="display:block;">
+  <img src="https://storage.googleapis.com/techtales-public-images/transparent-jacket-captain.png" alt="Logo" width="250" height="250" style="display:block">
 <br />
 <br />
 
-[![Age-Days](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.techtales.io%2Fcluster_age_days&style=flat-square&label=Age)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;
-[![Uptime-Days](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.techtales.io%2Fcluster_uptime_days&style=flat-square&label=Uptime)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;
-[![Node-Count](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.techtales.io%2Fcluster_node_count&style=flat-square&label=Nodes)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;
-[![Pod-Count](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.techtales.io%2Fcluster_pod_count&style=flat-square&label=Pods)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;
-[![CPU-Usage](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.techtales.io%2Fcluster_cpu_usage&style=flat-square&label=CPU)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;
-[![Memory-Usage](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.techtales.io%2Fcluster_memory_usage&style=flat-square&label=Memory)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;
-[![Alerts](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.techtales.io%2Fcluster_alert_count&style=flat-square&label=Alerts)](https://github.com/kashalls/kromgo)
+[![Age-Days](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.techtales.io%2Fcluster_age_days&style=flat-square&label=Age)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;[![Uptime-Days](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.techtales.io%2Fcluster_uptime_days&style=flat-square&label=Uptime)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;[![Node-Count](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.techtales.io%2Fcluster_node_count&style=flat-square&label=Nodes)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;[![Pod-Count](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.techtales.io%2Fcluster_pod_count&style=flat-square&label=Pods)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;[![CPU-Usage](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.techtales.io%2Fcluster_cpu_usage&style=flat-square&label=CPU)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;[![Memory-Usage](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.techtales.io%2Fcluster_memory_usage&style=flat-square&label=Memory)](https://github.com/kashalls/kromgo)&nbsp;&nbsp;[![Alerts](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.techtales.io%2Fcluster_alert_count&style=flat-square&label=Alerts)](https://github.com/kashalls/kromgo)
 
 </div>
 
@@ -48,7 +42,7 @@
 - 🔐 secured by [Let's Encrypt][letsencrypt-url] and [Cloudflare Tunnel][cloudflared-url]
 
 <details>
-  <summary style="font-size:1.2em;">Table of Contents</summary>
+  <summary style="font-size:1.2em">Table of Contents</summary>
 
 <!-- START doctoc generated TOC please keep comment here to allow auto update -->
 <!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
@@ -91,9 +85,9 @@ Let's take a glimpse into the evolution of this project:
 - The Minimal Redundancy Edition: [flux.pi-k3s.home][flux-pi-k3s-home-url] starting a new project with a Raspberry Pi based GitOps Flux Cluster, with three control planes.
 - The Merge: [flux.k3s.home][flux-k3s-home-url] after a successfull testing phase I merged both projects into one cluster.
 
-By making my findings and work accessible to all, I strongly believe in the principle that knowledge should be free, empowering individuals to avoid repetitive endeavors and instead focus on new and exciting challenges.
+By making my findings and work accessible to all, I strongly believe that knowledge should be free. Free knowledge lets individuals avoid repetitive endeavors and instead focus on new and exciting challenges.
 
-Join me on this exciting journey as we delve into the realm of Kubernetes and GitOps, uncovering new insights and finding innovative ways to enhance our setups. Let's embrace the spirit of collaboration and empower each other to achieve more.
+Join me on this exciting journey as we delve into Kubernetes and GitOps. Together we can uncover new insights and enhance our setups. Let's embrace the spirit of collaboration and empower each other to achieve more.
 
 Happy automating, learning, and exploring!
 
@@ -123,7 +117,7 @@ Here is the list of tools and technologies I am using in this project.
 | Minisforum MS-01      | i9-13900H  | Talos    | 1 TB NVMe   | 1 TB NVMe (rook-ceph) | 96 GB  | Kubernetes |
 | Intel NUC7i7DNHE      | i7-8650U   | Talos    | 500 GB SSD  | -                     | 32 GB  | Utility    |
 | IceWhale ZimaBlade    | N3450      | Talos    | 480 GB SSD  | 500 GB SSD            | 16 GB  | Utility    |
-| AOOSTAR WTR Pro       | N100       | TrueNAS  | 250 GB NVMe | 4× 8 TB HDD           | 32 GB  | NAS        |
+| AOOSTAR WTR Pro       | N100       | NixOS    | 250 GB NVMe | 4× 8 TB HDD           | 32 GB  | NAS        |
 | ASUS NUC14MNK         | N250       | NixOS    | 256 GB NVMe | -                     | 16 GB  | AI-Edge    |
 | ASUS Ascent GX10      | GB10       | DGX OS   | 1 TB NVMe   | -                     | 128 GB | Inference  |
 | ASUS Ascent GX10      | GB10       | DGX OS   | 1 TB NVMe   | -                     | 128 GB | Inference  |

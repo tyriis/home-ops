@@ -38,7 +38,7 @@ spec:
           cron:
             image:
               repository: alpine/kubectl
-              tag: 1.37.3@sha256:b35b0e25edaaa9ca3c2d2bd08a19a26983d82dfb82ab9e287f3c9610d0b5eb3d
+              tag: 1.38.0@sha256:e76e68c8b9f3423f08ac5b601bccf1b15c7e1cc9e02bab147ac3fb064d7f4569
             command:
               - /bin/sh
               - -ec

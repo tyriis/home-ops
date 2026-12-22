@@ -6,14 +6,9 @@ metadata:
   name: karakeep
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: app-template
-      version: 5.3.0
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: karakeep
   install:
     remediation:
       retries: -1
@@ -89,7 +84,7 @@ spec:
           app:
             image:
               repository: ghcr.io/karakeep-app/karakeep-chrome
-              tag: 158.0.8127.88-r1@sha256:4f23c2630fbcea09c4a8a5272490855f2dd25686017ab379fbec78615782782d
+              tag: 159.0.8154.112-r1@sha256:262d67285177e3cb00dd3746a5eb863330847f4826fb1888624396eeea6a78fc
             args:
               - --disable-gpu
               - --disable-dev-shm-usage
@@ -128,7 +123,7 @@ spec:
           app:
             image:
               repository: docker.io/getmeili/meilisearch
-              tag: v1.60.0@sha256:baad19324a589607f2d3782923ebbfecc20c1fd57e09a2491234256d35f269c3
+              tag: v1.60.2@sha256:b157ba34b1b66bd0a9bfe88a67b50bcd75048a33eea23d5b3a421b42de9fcc64
             args:
               - /bin/meilisearch
               - --upgrade-db

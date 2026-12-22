@@ -6,14 +6,9 @@ metadata:
   name: &app firecrawl
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: app-template
-      version: 5.3.0
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: firecrawl
   install:
     remediation:
       retries: -1
@@ -32,7 +27,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/firecrawl
-              tag: 2.11.908@sha256:8dcb33ca1dfd3933ed7117521cb31d838c0b41101e42040d30d1f0f2f1c06ad1
+              tag: 2.11.987@sha256:5ea949a60c33ac44b646cb620c8a28ba8a24262b2afc86abce5c81cbe81bce1c
             command: ["node", "--max-old-space-size=6144", "dist/src/index.js"]
             env:
               FLY_PROCESS_GROUP: app
@@ -97,7 +92,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/firecrawl
-              tag: 2.11.908@sha256:8dcb33ca1dfd3933ed7117521cb31d838c0b41101e42040d30d1f0f2f1c06ad1
+              tag: 2.11.987@sha256:5ea949a60c33ac44b646cb620c8a28ba8a24262b2afc86abce5c81cbe81bce1c
             command:
               [
                 "node",
@@ -155,7 +150,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/firecrawl
-              tag: 2.11.908@sha256:8dcb33ca1dfd3933ed7117521cb31d838c0b41101e42040d30d1f0f2f1c06ad1
+              tag: 2.11.987@sha256:5ea949a60c33ac44b646cb620c8a28ba8a24262b2afc86abce5c81cbe81bce1c
             command:
               [
                 "node",
@@ -213,7 +208,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/playwright-service
-              tag: latest@sha256:227ce3d8059173925a5a0697c63a1e947662cca934a609151651f578774edd5d
+              tag: latest@sha256:937fd57c1f093a2117d40ce0493bee4c9743ecc37f79564653b67425750903d6
             env:
               PORT: "3000"
               BLOCK_MEDIA: "true"
@@ -256,7 +251,7 @@ spec:
           init-permissions:
             image:
               repository: ghcr.io/firecrawl/nuq-postgres
-              tag: latest@sha256:e7d6ae56138f48a4e115da2825c4105737c56fc3e122d21f0498985b5b2d8868
+              tag: latest@sha256:49ec6829172d8ec2c63140815d04a56a7e75fe87637d72375221845c03c07ddb
             securityContext:
               runAsUser: 0
             command:
@@ -268,7 +263,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/nuq-postgres
-              tag: latest@sha256:e7d6ae56138f48a4e115da2825c4105737c56fc3e122d21f0498985b5b2d8868
+              tag: latest@sha256:49ec6829172d8ec2c63140815d04a56a7e75fe87637d72375221845c03c07ddb
             env:
               POSTGRES_USER: postgres
               POSTGRES_PASSWORD: password

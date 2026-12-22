@@ -134,8 +134,8 @@ in
               The ONE declared advertisement set, compared against
               'tailscale debug prefs' AdvertisedRoutes. Empty = endpoint
               posture (the #12055 coexistence rule: hosts advertise
-              nothing while truenas owns the LAN prefixes; filling this at
-              router cutover makes double-announcement machine-red).
+              nothing while bifrost owns the LAN prefixes; filling this
+              on an endpoint makes double-announcement machine-red).
             '';
           };
         };
@@ -228,6 +228,11 @@ in
         probe docker_no_tcp_listen bash -c '! ss -tln | grep -qE ":237[56][[:space:]]"'
         probe docker_group_members test "$(getent group docker | cut -d: -f4 | tr "," "\n" | grep -v "^$" | sort -u | paste -sd, -)" = "${lib.concatStringsSep "," (config.users.groups.docker.members or [])}"
         probe docker_socket_only test -S /var/run/docker.sock
+        # Docker's iptables-nft shim must exist: an nftables service restart
+        # deletes recorded tables including ip nat, which strands every
+        # published port while ports_allow still reads green (PR #12696
+        # incident class). Absent shim tables = the DNAT path is gone.
+        probe docker_nft_tables bash -c 'nft list tables | grep -q "^table ip nat$"'
 
         # ---- listener allowlist (fail closed) ---------------------------------
         # baseline-exists: sshd must be listening, or the audit saw a dead
@@ -280,7 +285,13 @@ in
     systemd.timers.harden-verify = {
       wantedBy = [ "timers.target" ];
       timerConfig = {
-        OnBootSec = "90s";
+        # 300s, not 90s: the suite audits published container ports
+        # (ports_allow), and at 90s the docker stacks had not finished
+        # binding — the boot run passed while a red violation existed
+        # (bifrost, 2026-12-19). Late enough for restart=unless-stopped
+        # containers to converge, early enough to alert before the
+        # first OnUnitActiveSec pass.
+        OnBootSec = "300s";
         OnUnitActiveSec = cfg.interval;
         RandomizedDelaySec = "60s";
       };

@@ -14,6 +14,7 @@ Thumbs.db
 *.env
 !docker/deploy/**/red.env
 !docker/deploy/**/jarvis.env
+!docker/deploy/**/nas.env
 !docker/jarvis/**/.env
 !docker/jarvis/**/sops.env
 !docker/agentix/**/.env
@@ -26,8 +27,8 @@ Thumbs.db
 !docker/red/**/sops.env
 !docker/synology/**/.env
 !docker/synology/**/sops.env
-!docker/truenas/**/.env
-!docker/truenas/**/sops.env
+!docker/nas/**/.env
+!docker/nas/**/sops.env
 
 # Crash log files
 crash.log
@@ -41,7 +42,7 @@ hack/bin/
 # bootstrap helm charts
 kubernetes/**/bootstrap/**/charts
 
-# External agent skills (managed via skills-lock.json, install with: npx skills install)
+# External agent skills (managed via apm.yml, install with: apm install)
 # To track a self-maintained skill, add: !.agents/skills/<skill-name>
 .agents/skills/
 # Agent mirror links materialize into the repo root as symlinks into the
@@ -54,3 +55,6 @@ kubernetes/**/bootstrap/**/charts
 .slim/worktrees/
 .slim/worktrees.json
 # END oh-my-opencode-slim worktrees
+
+# APM dependencies
+apm_modules/

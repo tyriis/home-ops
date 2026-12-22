@@ -14,9 +14,12 @@ It operates on the LAN only. Tailscale is not deployed on this host.
 
 ## What it hosts
 
-- **new-api** — LLM API gateway ([ai.techtales.io](https://ai.techtales.io), port `3000`).
+- **new-api** — LLM API gateway ([ai.techtales.io](https://ai.techtales.io), port `3000`, host
+  loopback only. Traefik serves the public name over 443. It reaches the container on the
+  internal `apps` network).
 - **traefik** — LAN reverse proxy on `80`/`443`.
-- **sparkDash** — DGX Spark monitoring dashboard (port `8080`).
+- **sparkDash** — DGX Spark monitoring dashboard (port `5555`, host loopback only. It dials
+  the Spark devices over the LAN).
 
 ## Deployment
 
@@ -30,21 +33,20 @@ Host-relative paths (env_file, bind mounts) resolve against the host directory.
 | ------------- | --------------------------------------------------------------------- |
 | Hardware      | ASUS NUC 14 Essential (Intel N250), 16 GB RAM, 256 GB NVMe            |
 | OS            | NixOS 27.05, flake-built from `nixos/` in this repo                   |
-| nixpkgs pin   | `c555305170f8bdcc9d420912c04cdf3d6d61d08c` (flake.lock)               |
-| Kernel        | 6.18.x LTS, pinned via `boot.kernelPackages`                          |
+| Kernel        | LTS kernel via `boot.kernelPackages`                                  |
 | Boot          | systemd-boot, EFI, btrfs root (subvol `@` — impermanence)             |
 | Swap          | zram only (no disk swap, no swapfile)                                 |
 | Network       | systemd-networkd, fixed lease 192.168.100.10 (UniFi reservation)      |
 | Host services | sshd, dockerd, timesyncd, nftables, journald+syslog, auditd, earlyoom |
 | Docker        | overlay2 on btrfs, daemon-default json-file 10m x 3                   |
 | Firewall      | nftables `inet filter`, input default-deny, SSH throttled 30/min      |
-| Hardening     | Phase A of the ADR — applied 2026-11-15, current gen 27               |
+| Hardening     | Phase A of the ADR — applied 2026-11-15                               |
 
 ## Verify live state
 
 Verify the live state instead of trusting this page. All probes run over SSH as root.
 
-| Verify            | Probe                                                                                                    | Expect                                         |
+| Probe             | Command                                                                                                  | Expect                                         |
 | ----------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | Firewall live     | Run `nft list ruleset` and count `policy drop` occurrences                                               | 1 — input only. Forward and output stay accept |
 | Core services     | `systemctl is-active nftables sshd docker`                                                               | `active` x3                                    |
@@ -60,8 +62,12 @@ Verify the live state instead of trusting this page. All probes run over SSH as 
   `systemd-run --on-active=180s <previous-generation>/bin/switch-to-configuration switch`. Disarm it
   only after you prove fresh SSH sessions work. Note: `systemctl abort` leaves a transient timer
   pending. Stop it explicitly.
-- An nftables service restart mid-run flushes Docker's iptables-nft tables. Restart docker right
-  after to re-sync published ports. Cold boot has no such race because dockerd starts after nftables.
+- An nftables service restart mid-run deletes Docker's iptables-nft tables. The unit fixes this
+  itself: `nftables.service` carries an `ExecStartPost` step that restarts docker when docker is
+  already active (guard in `nixos/modules/hardening.nix`). Prove it with `systemctl cat
+nftables.service` and `nft list tables` — `table ip nat` must be present. Hardening verify
+  audits the same fact as `docker_nft_tables`. Cold boot has no such race because dockerd starts
+  after nftables, and the guard skips then.
 
 ## Documentation
 

@@ -6,14 +6,9 @@ metadata:
   name: &app pocket-id
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: app-template
-      version: 5.3.0
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: pocket-id
   install:
     remediation:
       retries: -1
@@ -33,7 +28,7 @@ spec:
           litestream-restore:
             image:
               repository: litestream/litestream
-              tag: 0.5.19@sha256:d079dc4d93507f3ac8c7b6a34ede85433056002eacc463f401dc5624e7fff25c
+              tag: 0.5.21@sha256:6b1f965e3f8d6bc6b8b6664f956526b340e10b5f7ae04dc2b51c9cbce097d1a1
             args:
               - restore
               - -if-db-not-exists
@@ -54,7 +49,7 @@ spec:
           litestream:
             image:
               repository: litestream/litestream
-              tag: 0.5.19@sha256:d079dc4d93507f3ac8c7b6a34ede85433056002eacc463f401dc5624e7fff25c
+              tag: 0.5.21@sha256:6b1f965e3f8d6bc6b8b6664f956526b340e10b5f7ae04dc2b51c9cbce097d1a1
             args:
               - replicate
             restartPolicy: Always
@@ -74,7 +69,7 @@ spec:
           app:
             image:
               repository: ghcr.io/pocket-id/pocket-id
-              tag: v2.19.3@sha256:189e03bb73bb86d7108fe81cbe2237c408cff2176b14cd7a39cc12a2ee8b2762
+              tag: v3.3.0@sha256:61e663242502fd0db1207219b3837ac08e6cfa3b82c5391b22852a5fd758aa75
             env:
               # https://pocket-id.org/docs/configuration/environment-variables
               TZ: Europe/Vienna
@@ -144,10 +139,14 @@ spec:
             namespace: networking
             sectionName: https
     persistence:
-      backup:
-        accessMode: ReadWriteOnce
-        storageClass: nfs-truenas
-        size: 10Gi
+      cache:
+        type: emptyDir
+        globalMounts:
+          - path: /app/cache
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
       data:
         type: emptyDir
         globalMounts:

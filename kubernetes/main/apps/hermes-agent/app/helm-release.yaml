@@ -6,14 +6,9 @@ metadata:
   name: &app ${APP}
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: app-template
-      version: 5.3.0
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: hermes-agent
   install:
     remediation:
       retries: -1
@@ -38,7 +33,7 @@ spec:
           init-config:
             image:
               repository: docker.io/library/alpine
-              tag: 3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+              tag: 3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
             command:
               - sh
               - -c
@@ -54,7 +49,7 @@ spec:
           init-fix-ownership:
             image:
               repository: docker.io/library/alpine
-              tag: 3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+              tag: 3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
             command:
               - sh
               - -c
@@ -75,7 +70,7 @@ spec:
           init-agent-src:
             image:
               repository: docker.io/nousresearch/hermes-agent
-              tag: v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
+              tag: v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
             command:
               - sh
               - -c
@@ -98,7 +93,7 @@ spec:
             args: ["gateway", "run", "--no-supervise"]
             image: &image
               repository: docker.io/nousresearch/hermes-agent
-              tag: v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
+              tag: v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
             ports:
               - name: api
                 containerPort: 8642
@@ -139,7 +134,7 @@ spec:
           webui:
             image:
               repository: ghcr.io/nesquena/hermes-webui
-              tag: 0.52.793@sha256:7f5de4f0bf64146fc097719653c5387e6d3be0f43f174f09b56d194c35204db6
+              tag: 0.52.802@sha256:ffdf4c3a6f7bf762018a79c2a977b861983c11a672e04cf9e27036fe3eaf9239
             command: ["/bin/sh", "-c"]
             args:
               - |-

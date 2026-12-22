@@ -97,7 +97,7 @@ data:
           # Workstations (red, purple, hades, carbon) are off-by-policy when idle;
           # excluded so wake/sleep churn never pages.
           - alert: HostScrapeFailing
-            expr: 'up{job=~"doco-cd|minio|node-exporter|nvidia-gpu-exporter|smartctl-exporter|vlagent|vmagent", host!="", host!~"red|purple|hades|carbon"} == 0'
+            expr: 'up{job=~"doco-cd|minio|node-exporter|nvidia-gpu-exporter|smartctl-exporter|vlagent|vmagent|zfs-exporter", host!="", host!~"red|purple|hades|carbon"} == 0'
             for: 10m
             labels:
               severity: warning
@@ -180,12 +180,12 @@ data:
             annotations:
               summary: '{{ $labels.host }} has written no telemetry for 15 minutes.'
               description: 'VictoriaMetrics holds no fresh up{job="vmagent",host="{{ $labels.host }}"} self-scrape: host down, vmagent down, or its remote-write path broken. Check UniFi (is_online) to split host-down from shipper-down.'
-          - alert: HostTelemetrySilentTruenas
-            expr: 'absent(up{job="vmagent", host="truenas"})'
+          - alert: HostTelemetrySilentNas
+            expr: 'absent(up{job="vmagent", host="nas"})'
             for: 15m
             labels:
               severity: critical
-              host: truenas
+              host: nas
             annotations:
               summary: '{{ $labels.host }} has written no telemetry for 15 minutes.'
               description: 'VictoriaMetrics holds no fresh up{job="vmagent",host="{{ $labels.host }}"} self-scrape: host down, vmagent down, or its remote-write path broken. Check UniFi (is_online) to split host-down from shipper-down.'
@@ -193,13 +193,13 @@ data:
           # An always-on host allowlist: workstations are off by policy when idle, so they
           # must not satisfy the floor; adding an always-on host means adding it here.
           - alert: HostScrapeFleetGone
-            expr: 'absent(up{job=~"doco-cd|minio|node-exporter|nvidia-gpu-exporter|smartctl-exporter|vlagent|vmagent", host=~"agentix|bifrost|jarvis|synology|truenas"})'
+            expr: 'absent(up{job=~"doco-cd|minio|node-exporter|nvidia-gpu-exporter|smartctl-exporter|vlagent|vmagent", host=~"agentix|bifrost|jarvis|nas|synology"})'
             for: 15m
             labels:
               severity: critical
             annotations:
               summary: 'No docker host scrape target is up anywhere.'
-              description: 'VictoriaMetrics holds no up series for any host job (doco-cd, minio, node-exporter, nvidia-gpu-exporter, smartctl-exporter, vlagent, vmagent) on any always-on host (agentix, bifrost, jarvis, synology, truenas). That is the host fleet or the central write path, not one host. A single silent host pages via HostTelemetrySilent instead.'
+              description: 'VictoriaMetrics holds no up series for any host job (doco-cd, minio, node-exporter, nvidia-gpu-exporter, smartctl-exporter, vlagent, vmagent) on any always-on host (agentix, bifrost, jarvis, nas, synology). That is the host fleet or the central write path, not one host. A single silent host pages via HostTelemetrySilent instead.'
           # Blind-exporter floor: the scrape succeeds, so up stays 1, yet the exporter reads no
           # SMART data at all. smartctl_devices keeps its value in that state because
           # 'smartctl --scan' needs no SMART read, so zero per-disk temperature series is the
@@ -209,7 +209,7 @@ data:
           # Always-on allowlist as in HostScrapeFleetGone: sleeping workstations write no up
           # series, so a denylist here would only add false fires at wake-up races.
           - alert: SmartctlExporterNoDiskData
-            expr: 'count by (host, instance) (up{job="smartctl-exporter", host=~"agentix|bifrost|jarvis|synology|truenas"}) unless count by (host, instance) (smartctl_device_temperature{host=~"agentix|bifrost|jarvis|synology|truenas"})'
+            expr: 'count by (host, instance) (up{job="smartctl-exporter", host=~"agentix|bifrost|jarvis|nas|synology"}) unless count by (host, instance) (smartctl_device_temperature{host=~"agentix|bifrost|jarvis|nas|synology"})'
             for: 10m
             labels:
               severity: warning
@@ -217,30 +217,91 @@ data:
               summary: 'smartctl-exporter on {{ $labels.host }} is scraped but reports no disk.'
               description: 'up is 1 for {{ $labels.instance }} yet the store holds no smartctl_device_temperature series for it. The exporter is up and blind: it cannot read SMART (capabilities or device access), not a down scrape.'
 
-      # TrueNAS no longer has an in-cluster scrape: docker/truenas/node-exporter listens on
+      # NAS no longer has an in-cluster scrape: docker/nas/node-exporter listens on
       # loopback and the host's own vmagent pushes to this store, so the rule selects the
       # host label. The retired ScrapeConfig addressed these series by instance address.
-      - name: truenas-memory
+      - name: nas-memory
         type: prometheus
         interval: 1m
         rules:
-          - alert: TrueNasNodeMemoryHighUtilization
+          - alert: NasNodeMemoryHighUtilization
             expr: |
-              100 - ((node_memory_MemAvailable_bytes{job="node-exporter", host="truenas"} + node_zfs_arc_size{job="node-exporter", host="truenas"}) / node_memory_MemTotal_bytes{job="node-exporter", host="truenas"} * 100) > 90
+              100 - ((node_memory_MemAvailable_bytes{job="node-exporter", host="nas"} + node_zfs_arc_size{job="node-exporter", host="nas"}) / node_memory_MemTotal_bytes{job="node-exporter", host="nas"} * 100) > 90
             for: 15m
             labels:
               severity: warning
             annotations:
-              summary: 'TrueNAS memory above 90% on {{ $labels.host }}, ZFS ARC excluded.'
+              summary: 'NAS memory above 90% on {{ $labels.host }}, ZFS ARC excluded.'
               description: 'Memory is filling up on {{ $labels.host }}, has been above 90% for the last 15 minutes, is currently at {{ printf "%.2f" $value }}%. ZFS ARC is excluded from the calculation.'
-          - alert: TrueNasNodeMemoryPressure
+          - alert: NasNodeMemoryPressure
             expr: |
-              increase(node_zfs_arc_memory_throttle_count{job="node-exporter", host="truenas"}[15m]) > 0
+              increase(node_zfs_arc_memory_throttle_count{job="node-exporter", host="nas"}[15m]) > 0
               or
-              increase(node_pressure_memory_waiting_seconds_total{job="node-exporter", host="truenas"}[15m]) > 30
+              increase(node_pressure_memory_waiting_seconds_total{job="node-exporter", host="nas"}[15m]) > 30
             for: 5m
             labels:
               severity: critical
             annotations:
-              summary: 'TrueNAS memory pressure on {{ $labels.host }}.'
+              summary: 'NAS memory pressure on {{ $labels.host }}.'
               description: 'Tasks are blocked waiting for memory on {{ $labels.host }} ({{ printf "%.2f" $value }} stalled seconds in the last 15 minutes) or ZFS is throttling allocations.'
+
+      # ZFS pool health on the nas docker host (docker/deploy/zfs-exporter, scraped
+      # by the host vmagent). zfs_pool_health codes: 0 ONLINE, 1 DEGRADED, 2 FAULTED,
+      # 3 OFFLINE, 4 UNAVAIL, 5 REMOVED, 6 SUSPENDED. Scrub and checksum-event
+      # granularity belongs to ZED; this group owns pool state, capacity and
+      # fragmentation. Rules stay dark while the job is absent and produce no series.
+      - name: nas-zfs-pool
+        type: prometheus
+        interval: 1m
+        rules:
+          - alert: NasZfsPoolNotOnline
+            expr: 'zfs_pool_health{host="nas"} != 0'
+            for: 5m
+            labels:
+              severity: critical
+              host: nas
+            annotations:
+              summary: 'ZFS pool {{ $labels.pool }} on nas left ONLINE (code {{ $value }}).'
+              description: 'Pool {{ $labels.pool }} reports health code {{ $value }} (1 DEGRADED, 2 FAULTED, 3 OFFLINE, 4 UNAVAIL, 5 REMOVED, 6 SUSPENDED). zpool status on nas names the failing vdev; smartctl-exporter series split disk failure from connectivity.'
+          # Blind-import floor: NixOS imports pools in the initrd and cannot read
+          # keys under /var/lib/zfs-keys, so a silently unimported pool yields no
+          # series at all — up stays 1 and NasZfsPoolNotOnline has nothing to
+          # compare. absent() catches exactly that state.
+          - alert: NasZfsPoolMissing
+            expr: 'absent(zfs_pool_health{host="nas"})'
+            for: 10m
+            labels:
+              severity: critical
+              host: nas
+            annotations:
+              summary: 'No ZFS pool is reported by nas.'
+              description: 'VictoriaMetrics holds no fresh zfs_pool_health series from nas: pool unimported at boot (key location vs initrd), pool destroyed, or the exporter lost /dev/zfs. zpool status on nas settles it.'
+          # raidz2 near-full is a cliff, not a gradient: allocation storms and
+          # multi-hour writes. The 90% page leaves room to act.
+          - alert: NasZfsPoolCapacityHigh
+            expr: 'zfs_pool_capacity_ratio{host="nas"} > 90'
+            for: 30m
+            labels:
+              severity: warning
+              host: nas
+            annotations:
+              summary: 'ZFS pool {{ $labels.pool }} on nas is {{ printf "%.0f" $value }}% full.'
+              description: 'raidz2 write performance degrades sharply above 80-90% used. Free space or extend the pool.'
+          - alert: NasZfsPoolFragmentationHigh
+            expr: 'zfs_pool_fragmentation_ratio{host="nas"} > 80'
+            for: 60m
+            labels:
+              severity: warning
+              host: nas
+            annotations:
+              summary: 'ZFS pool {{ $labels.pool }} on nas is {{ printf "%.0f" $value }}% fragmented.'
+              description: 'Sustained high fragmentation on raidz2 precedes allocation failures even with free space. Rolling-rewrite the worst datasets or expand the pool.'
+          - alert: NasZfsPoolLeaked
+            expr: 'zfs_pool_leaked_bytes{host="nas"} > 0'
+            for: 30m
+            labels:
+              severity: warning
+              host: nas
+            annotations:
+              summary: 'ZFS pool {{ $labels.pool }} on nas leaks {{ printf "%.0f" $value }} bytes.'
+              description: 'Non-zero leaked space means the pool may be tracking no room for a txg sync. Back up and schedule a pool reopen; leaked tends to grow.'

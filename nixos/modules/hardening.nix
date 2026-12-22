@@ -3,8 +3,17 @@
 # Deliberately NOT here: forward-chain policy (Docker owns FORWARD today),
 # egress filtering (monitor-only until designed), modules_disabled/lockdown
 # (brick risk without preloaded-module audit), LUKS/TPM + impermanence (phases B/C).
-{ lib, ... }:
+{ lib, config, pkgs, ... }:
 let
+  # knfsd speaks on exactly one port when the fleet speaks NFSv4: the CSI
+  # storage class pins nfsvers=4.2 and kubelet inline volumes default to v4,
+  # so the v3 portmap trio (111/20048/32803) stays closed. The export list
+  # (services.nfs.server.exports) already scopes WHO per dataset; this names
+  # the single port and mirrors the export net.
+  nfsInputRule = lib.optionalString config.services.nfs.server.enable ''
+          ip saddr 192.168.100.0/24 tcp dport 2049 ct state new accept
+
+'';
   # journald's render path flipped between the locked rev (26.05.x) and
   # nixos-unstable (now 26.11.x): `storage` renamed into `settings.Journal`
   # and `extraConfig` removed outright — a hard assert, silently dropping
@@ -15,9 +24,20 @@ let
   # 26.11 version bump, the old branch misroutes LOUD — assert at gate
   # time, never silently.
   journaldSettingsRender = lib.versionAtLeast lib.version "26.11";
+
+  # SSH door policy. Default keeps today's any-source accept (LAN is
+  # edge-protected by the gateway). A host whose sole admin path is one
+  # workstation can pin security.hardening.sshAllowFrom to that address
+  # list, so scans never reach sshd at all. Escape lane when narrowing:
+  # the initrd SSH on :2222 runs before this ruleset loads.
+  sshSrc = config.security.hardening.sshAllowFrom;
+  sshSrcPrefix =
+    if sshSrc == [ "0.0.0.0/0" ] then ""
+    else "ip saddr { ${lib.concatStringsSep ", " sshSrc} } ";
 in
 {
   imports = [
+    ./hardening-options.nix
     # journald: survive reboots, and prove the log was not edited afterwards.
     (lib.optionalAttrs journaldSettingsRender {
       services.journald.settings.Journal = {
@@ -59,6 +79,20 @@ in
   # to re-sync published ports. Cold boot has no such race (dockerd starts
   # after nftables) — proven on bifrostix 2026-11-15.
   networking.firewall.enable = false;
+  # Automates the NOTE above. The deletions path wipes Docker's shim tables
+  # on any mid-run restart, stranding every published port while containers
+  # still look healthy and ports_allow stays green (PR #12696 incident:
+  # gateway died under an nft rule edit; ssh was the only survivor). The
+  # restart fires only when docker is already active — cold boot keeps the
+  # ordering the NOTE describes. Cost: containers blink ~10s per reload.
+  systemd.services.nftables.serviceConfig.ExecStartPost = lib.mkAfter [
+    (pkgs.writeShellScript "nftables-reload-docker" ''
+      if ${pkgs.systemd}/bin/systemctl is-active --quiet docker.service; then
+        ${pkgs.systemd}/bin/systemctl restart docker.service
+      fi
+    '')
+  ];
+
   networking.nftables = {
     enable = true;
     ruleset = ''
@@ -75,10 +109,19 @@ in
           icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert } accept
           meta l4proto icmpv6 icmpv6 type nd-redirect drop
 
-          # SSH: any source (LAN is edge-protected by the gateway), throttled
-          tcp dport 22 ct state new limit rate 30/minute burst 20 packets accept
+          # SSH: throttled; source set by security.hardening.sshAllowFrom
+          ${sshSrcPrefix}tcp dport 22 ct state new limit rate 30/minute burst 20 packets accept
 
-          # Rate-limited log of new drops, then fall through to policy drop
+          # Container hairpin: an in-bridge reverse proxy (traefik) reaches
+          # host-published backends via the docker0 gateway address, so those
+          # new flows land in INPUT, not FORWARD. Compose project bridges are
+          # hashed (br-XXXX), so the source range names the docker space and
+          # the ports name exactly what may be reached: silo API + console
+          # (9000, 9001) and the host ingress itself (443), which containers
+          # like the silo console call by public URL for STS login tokens.
+          ip saddr 172.16.0.0/12 tcp dport { 9000, 9001, 443 } ct state new accept
+
+          ${nfsInputRule}# Rate-limited log of new drops, then fall through to policy drop
           ct state new counter limit rate 10/minute log prefix "nft-input-drop: "
         }
 
@@ -97,11 +140,8 @@ in
 
   # ---- kernel: sysctl baseline (CIS-L1/kspp consensus, Docker-safe) ----
   # rp_filter=2 (loose): strict mode can drop correctly-NAT'd container
-  # return paths. Forwarding is declared, not assumed: Docker flips
-  # ip_forward at runtime but declares nothing, and Tailscale relay
-  # (exit node / subnet routes) requires BOTH v4 and v6 forwarding on —
-  # bifrost's admin console refused the exit node while v6 was 0
-  # (2026-12-08). verify.nix reads every declared value back live.
+  # return paths. Forwarding is declared, not left to Docker's runtime
+  # flip — Tailscale relay needs BOTH v4 and v6 forwarding on.
   # unprivileged BPF off (BPF loader needs CAP_BPF); perf_event_paranoid 3.
   boot.kernel.sysctl = {
     "net.ipv4.ip_forward" = 1;

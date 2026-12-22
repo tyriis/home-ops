@@ -33,7 +33,11 @@ spec:
       - name: nfs-nas
         parameters:
           server: nas.techtales.io
-          share: /mnt/tank/csi/main/${pvc.metadata.namespace}/${pv.metadata.name}
+          # Placeholders expand in subDir only — the share must be a static
+          # path. Mounting the NFSv4 pseudo-root lets the driver CreateDir
+          # the per-PVC tree, same proven pattern as the utility cluster.
+          share: /
+          subDir: /mnt/fast/csi/main/${pvc.metadata.namespace}/${pv.metadata.name}
         mountOptions:
           - nfsvers=4.2
           - nconnect=16

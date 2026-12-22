@@ -7,4 +7,5 @@ components:
   - ../../../components/flux/alerts
 resources:
   - ./namespace.yaml
+  - ./oci-repository.yaml
   - ./flux-sync.yaml

@@ -580,10 +580,6 @@ data:
     paste_collapse_threshold: 5
     paste_collapse_threshold_fallback: 5
     paste_collapse_char_threshold: 2000
-    session_reset:
-      mode: both
-      idle_minutes: 1440
-      at_hour: 4
     group_sessions_per_user: true
     platform_toolsets:
       cli:

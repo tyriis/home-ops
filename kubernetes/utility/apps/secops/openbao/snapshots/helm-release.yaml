@@ -8,14 +8,9 @@ spec:
   interval: 30m
   driftDetection:
     mode: enabled
-  chart:
-    spec:
-      chart: app-template
-      version: 5.3.0
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: openbao-snapshots
   install:
     remediation:
       retries: -1
@@ -45,7 +40,7 @@ spec:
           snapshot:
             image:
               repository: quay.io/openbao/openbao
-              tag: 2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9
+              tag: 2.7.4@sha256:6e7c059d654591ae0bc342e9d86d7f8e8c63ecc3353d1b7ea9087da302969908
             command:
               - /bin/sh
               - -ec
@@ -70,7 +65,7 @@ spec:
           upload:
             image:
               repository: google/cloud-sdk
-              tag: 594.0.1-alpine@sha256:62e74007a84bf22253593a256e250068a078defd9a5c0366302183e64c3e22f4
+              tag: 596.0.1-alpine@sha256:6d1c3d31b8f635739d161f58ea33ed105ee0f855e1cc832c78a20c3141725460
             command:
               - /bin/sh
               - -ec

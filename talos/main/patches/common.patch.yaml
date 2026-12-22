@@ -167,12 +167,12 @@ config:
 apiVersion: v1alpha1
 kind: KubeExternalManifestConfig
 name: gateway-api
-url: https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/experimental-install.yaml
+url: https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.1/experimental-install.yaml
 ---
 apiVersion: v1alpha1
 kind: KubeExternalManifestConfig
 name: prometheus-operator-crds
-url: https://github.com/prometheus-operator/prometheus-operator/releases/download/v0.95.2/stripped-down-crds.yaml
+url: https://github.com/prometheus-operator/prometheus-operator/releases/download/v0.96.0/stripped-down-crds.yaml
 ---
 apiVersion: v1alpha1
 kind: KubeExternalManifestConfig
@@ -221,7 +221,7 @@ name: nfsmount.conf
 mode: 0o644
 contents: |
   [ NFSMount_Global_Options ]
-  nfsvers=4.1
+  nfsvers=4.2
   hard=True
   nconnect=8
   noatime=True

@@ -8,14 +8,9 @@ spec:
   driftDetection:
     mode: enabled
   interval: 30m
-  chart:
-    spec:
-      chart: app-template
-      version: 5.3.0
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: cloudflared
   install:
     remediation:
       retries: -1
@@ -35,7 +30,7 @@ spec:
           app:
             image:
               repository: cloudflare/cloudflared
-              tag: 2026.12.0-amd64@sha256:a6be94f4f1c8099e26560097c16155037e23764ac60c1bfb1274a1bf3a01a096
+              tag: 2026.12.2-amd64@sha256:dc11db6ef602e6817b15649c3273ed7f468119fbe90d2879bcac2d2b5b52cf8a
             args:
               - tunnel
               - --loglevel

@@ -51,7 +51,7 @@ build context, the `./data` / `./config` / `./keys` binds) resolve against this 
 not the deploy dir. Why a shim: doco-cd runs compose in `working_dir` and hard-fails with
 "no compose files found" unless a compose file is resolvable there. **Symlinks into the working
 dir are intentionally avoided** — they resolve technically but are a known source of redeploy-hash
-churn (doco-cd #954) and path-escape false positives (v0.74 regressions #1142/#1086/#1152); no
+churn (doco-cd #954) and path-escape false positives (v0.74 regressions #1142/#1086/#1152). No
 host in this repo uses them.
 
 `.env` holds plain values (`TARGET`, ports), `sops.env` holds sops-encrypted secrets (committed
@@ -75,21 +75,24 @@ applies `docker/.doco-cd.bifrost.yaml`. Before the first deploy:
 - Seed `docker/bifrost/sparkdash/config/sparks.json` from the skeleton in `docker/deploy/sparkdash/`
   (replace the PLACEHOLDER IPs) or just add units through the sparkDash UI.
 - new-api first deploy (before the service starts):
-  - `.sops.yaml` has the bifrost creation rule (`docker/bifrost/.*/sops\.env$`); the matching
+  - `.sops.yaml` has the bifrost creation rule (`docker/bifrost/.*/sops\.env$`). The matching
     **private** age key must be present in bifrost's doco-cd keyfile (`/etc/doco-cd/age-keys.txt`)
     or doco-cd cannot decrypt `sops.env` at deploy time.
   - On the bifrost host, the data volume must be owned by the service UID (Docker creates
-    named volumes root-owned; UID 1001 could not write it otherwise):
+    named volumes root-owned. UID 1001 could not write it otherwise):
 
     ```bash
     docker volume create new-api_data
     docker run --rm -v new-api_data:/data alpine chown 1001:1001 /data
     ```
 
-  - `WEB_HOST=0.0.0.0` publishes the port on **all bifrost interfaces** (LAN-reachable).
-    Because the setup endpoint is unauthenticated until the admin account exists, complete
-    the web setup wizard **immediately** on first boot from a trusted machine, enable 2FA,
-    and restrict port 3000 with a host firewall allow-list.
+  - `WEB_HOST=127.0.0.1` publishes the port on loopback only. Traefik reaches the
+    gateway over the internal `apps` network, and the host nftables input policy
+    drops all new connections but 22 — a wider bind adds exposure, not reachability.
+    On a fresh install, complete the web setup wizard **immediately** (the setup
+    endpoint is unauthenticated until the admin account exists) and enable 2FA.
+    If a first-boot browser from another machine is unavoidable, bind `0.0.0.0`
+    only for that window and revert.
 - traefik first deploy (before the service starts):
   - Set the Let's Encrypt registration email in `docker/bifrost/traefik/.env`
     (uncomment `ACME_EMAIL=`) — compose fails fast until it is provided.
@@ -116,8 +119,8 @@ applies `docker/.doco-cd.bifrost.yaml`. Before the first deploy:
     `PUID`/`PGID` (1000:1000) before dropping privileges. Do not add `cap_drop`/`user:`/`read_only:` to the
     Arcane service — the startup chown/drop requires `CAP_CHOWN`/`CAP_SETUID`/`CAP_SETGID`.
   - The Traefik Cloudflare DNS token must be extended to the `techtales.io` zone so the `arcane.techtales.io` certificate can be issued (DNS-01).
-  - Traefik serves the UI at `https://arcane.techtales.io` (LAN-only). First login is `arcane` / `arcane-admin`;
-    change it immediately and enable 2FA. The Docker socket is mounted read-write, so this UI is
+  - Traefik serves the UI at `https://arcane.techtales.io` (LAN-only). First login is `arcane` / `arcane-admin`.
+    Change it immediately and enable 2FA. The Docker socket is mounted read-write, so this UI is
     root-equivalent on the host — never expose it beyond the LAN.
 - Let doco-cd deploy (or `docker compose up -d` in a service dir for a manual test).
 
@@ -133,7 +136,7 @@ chmod 600 docker/bifrost/sparkdash/keys/id_ed25519
 ```
 
 > ⚠️ **The key MUST be passphrase-less.** sparkDash invokes `ssh -o BatchMode=yes`
-> (`server/collectors/ssh.js`); there is no TTY, so a passphrase prompt can never be answered and
+> (`server/collectors/ssh.js`). There is no TTY, so a passphrase prompt can never be answered and
 > auth fails silently. Passphrase protection is instead achieved via source-pinning + `restrict`
 > (and later the YubiKey/ssh-agent upgrade below).
 
@@ -178,7 +181,7 @@ techtales-io/terraform-minio PR #517.
   ```
 
 - Watchtower/doco-cd note: the sidecar is one extra container per `new-api`
-  deployment; `docker compose up -d` in the host dir converges both services.
+  deployment. `docker compose up -d` in the host dir converges both services.
 - The sidecar mounts the source volume READ-WRITE on purpose: litestream 0.5
   creates coordination tables (`_litestream_seq`, `_litestream_status`) inside
   the source database at startup. A `:ro` source mount fails immediately
@@ -204,7 +207,7 @@ The source stack keeps running, so the copy is a hot, non-atomic snapshot:
 it can lag a WAL flush and restore to a marginally stale or — rarely, if the
 copy straddled a checkpoint — invalid database. Judge a failed
 `integrity_check` on the restored copy as a copy artifact, not a pipeline
-fault. The live original is never opened for writing by the test; only the
+fault. The live original is never opened for writing by the test. Only the
 copy volume gets the rw mount and the coordination tables.
 
 ### Restore drill and cutover restore
@@ -228,18 +231,19 @@ that window.
 
 ## LAN exposure / LLM binding
 
-The sparkDash API is **unauthenticated by design**; the new-api gateway is not — it has an admin web
+The sparkDash API is **unauthenticated by design**. The new-api gateway is not — it has an admin web
 UI with login, a token-authenticated relay API, built-in rate limiting and optional 2FA. Keep both
-on the trusted LAN only (host firewall; do not forward these ports). LLM servers on the Sparks should be
+on the trusted LAN only (host firewall. Do not forward these ports). LLM servers on the Sparks should be
 bound to the **LAN interface** (`llama-server --host 192.168.1.<spark-ip> ...`), not `0.0.0.0`, and
 firewalled to bifrost — sparkDash's LLM probes hit the unit LAN IP, and gateway traffic only comes
 from bifrost.
 
 ## Future: tailnet + YubiKey ssh-agent
 
-Out of scope for now (intentionally no tailscale container on this host):
+Out of scope for now:
 
-- Join bifrost (and the Sparks) to the tailnet; revisit `docker/deploy/tailscale` +
-  sparkDash's `tailscaleMonitoring` unit flag once done.
+- Join the Sparks to the tailnet. Revisit `docker/deploy/tailscale` +
+  sparkDash's `tailscaleMonitoring` unit flag once done. bifrost itself joined
+  the tailnet as exit node on 2026-12-08 (PR #12379).
 - Replace the passphrase-less file key with a YubiKey-backed ssh-agent: reserved mount point and
   wiring are documented in `docker/deploy/sparkdash/README.md`.

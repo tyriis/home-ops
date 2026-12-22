@@ -40,7 +40,7 @@ spec:
           - name: techtales-dockerconfig
         containers:
           - name: runner
-            image: ghcr.io/home-operations/actions-runner:2.338.2@sha256:2dd7caa094a425c041539447cb0e6ae63cda10b5242773764683b695b8fa5613
+            image: ghcr.io/home-operations/actions-runner:2.339.1@sha256:134b7ee276b3f4aa1dc2b5284355605110fea03d3517a21d9b14838b1e52a1dc
             command: ["/home/runner/run.sh"]
             volumeMounts:
               - name: techtales-dockerconfig
@@ -50,7 +50,7 @@ spec:
                 mountPath: /home/runner/.docker
         initContainers:
           - name: dockerconfigwriter
-            image: busybox@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+            image: busybox@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
             command:
               - /bin/sh
               - -ec

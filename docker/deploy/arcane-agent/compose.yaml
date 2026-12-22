@@ -40,7 +40,7 @@ services:
       ARCANE_AGENT: "true"
       ARCANE_AGENT_TRANSPORT: ${ARCANE_AGENT_TRANSPORT:-auto}
       ARCANE_MANAGER_API_URL: ${ARCANE_MANAGER_API_URL:?set ARCANE_MANAGER_API_URL in the stack .env}
-    image: ghcr.io/getarcaneapp/agent:v3.2.1@sha256:87473da8b4b89fc01fde0fae2148faf8a667b3ccd651438c04802e1703bd3309
+    image: ghcr.io/getarcaneapp/agent:v3.4.2@sha256:6696f9f00b7ba1a5743bcfb1f1b01b080980b3f60abe6621c2e4194c9ea30536
     mem_limit: 512m
     pids_limit: 256
     restart: unless-stopped
