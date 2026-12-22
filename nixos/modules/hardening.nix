@@ -3,7 +3,7 @@
 # Deliberately NOT here: forward-chain policy (Docker owns FORWARD today),
 # egress filtering (monitor-only until designed), modules_disabled/lockdown
 # (brick risk without preloaded-module audit), LUKS/TPM + impermanence (phases B/C).
-{ lib, config, ... }:
+{ lib, config, pkgs, ... }:
 let
   # knfsd speaks on exactly one port when the fleet speaks NFSv4: the CSI
   # storage class pins nfsvers=4.2 and kubelet inline volumes default to v4,
@@ -79,6 +79,20 @@ in
   # to re-sync published ports. Cold boot has no such race (dockerd starts
   # after nftables) — proven on bifrostix 2026-11-15.
   networking.firewall.enable = false;
+  # Automates the NOTE above. The deletions path wipes Docker's shim tables
+  # on any mid-run restart, stranding every published port while containers
+  # still look healthy and ports_allow stays green (PR #12696 incident:
+  # gateway died under an nft rule edit; ssh was the only survivor). The
+  # restart fires only when docker is already active — cold boot keeps the
+  # ordering the NOTE describes. Cost: containers blink ~10s per reload.
+  systemd.services.nftables.serviceConfig.ExecStartPost = lib.mkAfter [
+    (pkgs.writeShellScript "nftables-reload-docker" ''
+      if ${pkgs.systemd}/bin/systemctl is-active --quiet docker.service; then
+        ${pkgs.systemd}/bin/systemctl restart docker.service
+      fi
+    '')
+  ];
+
   networking.nftables = {
     enable = true;
     ruleset = ''
