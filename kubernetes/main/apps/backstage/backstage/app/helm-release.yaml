@@ -37,7 +37,7 @@ spec:
           app:
             image:
               repository: harbor.techtales.io/main/techtales/backstage
-              tag: v0.1.4@sha256:c0583d465b37046ce296832b085282ac0bbcbff813ed50c7d4dd39dc93efe3e7
+              tag: v0.1.5@sha256:fc7aaa258502edb7779d77a94870832f001e0768c4ed5e4c43fa91fac02455ac
             # Image entrypoint is node's official docker-entrypoint.sh: args starting
             # with "-" get node prepended, so the full backend command must be the args.
             # app-config.yaml is baked into the image (plugin, search and TechDocs
