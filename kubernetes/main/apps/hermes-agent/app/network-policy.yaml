@@ -20,6 +20,14 @@ spec:
       ports:
         - protocol: TCP
           port: 8787
+    # Allow incoming traffic from Envoy Gateway for the `hermes serve` backend
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: networking
+      ports:
+        - protocol: TCP
+          port: 9119
   egress:
     # Allow DNS resolution
     - to:
@@ -72,6 +80,14 @@ spec:
     - to:
         - ipBlock:
             cidr: 192.168.100.10/32
+      ports:
+        - protocol: TCP
+          port: 443
+    # Allow egress to Pocket-ID for OIDC discovery and token exchange: id.techtales.io
+    # resolves to the utility gateway 192.168.100.40, which the Internet rule drops.
+    - to:
+        - ipBlock:
+            cidr: 192.168.100.40/32
       ports:
         - protocol: TCP
           port: 443
