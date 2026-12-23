@@ -8,6 +8,12 @@ spec:
   kubernetes:
     # renovate: depName=ghcr.io/siderolabs/kubelet datasource=docker
     version: v1.38.0
+  talosctl:
+    image:
+      # upgrade-k8s runs the talosctl matching the Talos minor; the tuppr
+      # default tracks the live node version at job-creation time.
+      # renovate: depName=ghcr.io/siderolabs/talosctl datasource=docker
+      tag: v1.15.0
   healthChecks:
     - apiVersion: volsync.backube/v1alpha1
       kind: ReplicationSource
