@@ -65,7 +65,7 @@ spec:
           upload:
             image:
               repository: google/cloud-sdk
-              tag: 596.0.1-alpine@sha256:6d1c3d31b8f635739d161f58ea33ed105ee0f855e1cc832c78a20c3141725460
+              tag: 596.0.2-alpine@sha256:ae8abf2aa70c5a9b574536663803d8eb924222e8aec2a55958477fd8d86ed2a6
             command:
               - /bin/sh
               - -ec
