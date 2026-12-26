@@ -12,10 +12,10 @@ https://cdn.modrinth.com/data/p1ewR5kV/versions/Dubg3nLw/unifiedmetrics-platform
 # MiniMOTD https://modrinth.com/plugin/minimotd/versions?l=velocity
 https://cdn.modrinth.com/data/16vhQOQN/versions/B4VwaP78/minimotd-velocity-2.2.5.jar
 # ViaVersion https://modrinth.com/plugin/viaversion/versions?c=release&l=velocity
-https://cdn.modrinth.com/data/P1OZGk5p/versions/5WgnasGG/ViaVersion-5.12.1.jar
+https://cdn.modrinth.com/data/P1OZGk5p/versions/kKCCUxhD/ViaVersion-5.13.2.jar
 # ViaBackwards https://modrinth.com/plugin/viabackwards/versions?c=release&l=velocity
-https://cdn.modrinth.com/data/NpvuJQoq/versions/dWw67APC/ViaBackwards-5.12.1.jar
+https://cdn.modrinth.com/data/NpvuJQoq/versions/dEwi3U1a/ViaBackwards-5.13.2.jar
 # Simple Voice Chat https://modrinth.com/plugin/simple-voice-chat/versions?l=velocity
-https://cdn.modrinth.com/data/9eGKb6K1/versions/ES87t4lm/voicechat-velocity-2.6.18.jar
+https://cdn.modrinth.com/data/9eGKb6K1/versions/Ue35nhwF/voicechat-velocity-2.6.26.jar
 # Simple Whitelist https://modrinth.com/plugin/simplewhitelist/versions?c=release&l=velocity
-https://cdn.modrinth.com/data/mGVcEBwo/versions/uw9grO7J/simplewhitelist-velocity-2.0.0.jar
+https://cdn.modrinth.com/data/mGVcEBwo/versions/2mEUMEQU/simplewhitelist-velocity-2.1.0.jar
