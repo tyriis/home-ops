@@ -67,7 +67,7 @@ spec:
             env:
               # https://docker-minecraft-server.readthedocs.io/en/latest/variables
               TYPE: FABRIC
-              VERSION: 26.3
+              VERSION: 26.4.1
 
               MEMORY: 4096M
               JVM_XX_OPTS: "-XX:+UseZGC -XX:+AlwaysPreTouch"
