@@ -5,7 +5,7 @@
 http:
   routers:
     a2a:
-      rule: "Host(`agentix-a2a.jazzlyn.dev`)"
+      rule: "Host(`a2a.agentix.jazzlyn.dev`)"
       entryPoints:
         - websecure
       service: a2a
