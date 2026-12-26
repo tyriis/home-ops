@@ -36,7 +36,6 @@ components:
 configMapGenerator:
   - name: minecraft-public-survival-world-config
     files:
-      - spigot.yml=config/spigot.yaml
       - paper-global.yml=config/paper-global.yaml
       - plugins.txt=config/plugins.txt
 generatorOptions:
