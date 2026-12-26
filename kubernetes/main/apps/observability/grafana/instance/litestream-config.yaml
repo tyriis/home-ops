@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/configmap_v1.json
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-litestream-config
+data:
+  litestream.yml: |
+    dbs:
+      - path: /var/lib/grafana/grafana.db
+        replica:
+          type: s3
+          bucket: grafana
+          path: grafana.db
+          endpoint: https://s3.techtales.io
+          force-path-style: true

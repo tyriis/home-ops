@@ -53,6 +53,57 @@ spec:
         type: Recreate
       template:
         spec:
+          initContainers:
+            - name: litestream-restore
+              image: litestream/litestream:0.5.21@sha256:6b1f965e3f8d6bc6b8b6664f956526b340e10b5f7ae04dc2b51c9cbce097d1a1
+              args:
+                - restore
+                - -if-db-not-exists
+                - -if-replica-exists
+                - /var/lib/grafana/grafana.db
+              envFrom:
+                - secretRef:
+                    name: grafana-litestream
+              volumeMounts:
+                - name: grafana-data
+                  mountPath: /var/lib/grafana
+                - name: litestream-config
+                  mountPath: /etc/litestream.yml
+                  subPath: litestream.yml
+                  readOnly: true
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                runAsNonRoot: true
+                capabilities: { drop: ["ALL"] }
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 100Mi
+            - name: litestream
+              image: litestream/litestream:0.5.21@sha256:6b1f965e3f8d6bc6b8b6664f956526b340e10b5f7ae04dc2b51c9cbce097d1a1
+              args:
+                - replicate
+              restartPolicy: Always
+              envFrom:
+                - secretRef:
+                    name: grafana-litestream
+              volumeMounts:
+                - name: grafana-data
+                  mountPath: /var/lib/grafana
+                - name: litestream-config
+                  mountPath: /etc/litestream.yml
+                  subPath: litestream.yml
+                  readOnly: true
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                runAsNonRoot: true
+                capabilities: { drop: ["ALL"] }
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 100Mi
           containers:
             - name: grafana
               env:
@@ -84,6 +135,10 @@ spec:
                 requests:
                   cpu: 10m
                   memory: 100Mi
+          volumes:
+            - name: litestream-config
+              configMap:
+                name: grafana-litestream-config
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
