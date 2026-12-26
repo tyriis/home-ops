@@ -126,7 +126,6 @@ spec:
         type: configMap
         name: ${APP}-config
         globalMounts:
-          # Paper reads spigot.yml from the server root; /config would sync it to /data/config/ where it is ignored
           - path: /data/spigot.yml
             subPath: spigot.yml
             readOnly: true
