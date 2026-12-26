@@ -126,7 +126,7 @@ spec:
         type: configMap
         name: ${APP}-config
         globalMounts:
-          - path: /config/spigot.yml
+          - path: /data/spigot.yml
             subPath: spigot.yml
             readOnly: true
           - path: /config/paper-global.yml
