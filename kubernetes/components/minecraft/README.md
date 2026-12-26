@@ -1,7 +1,7 @@
 # minecraft
 
 Kustomize component that deploys a [Minecraft Java Edition](https://docker-minecraft-server.readthedocs.io) server instance using the `itzg/minecraft-server` image via the `bjw-s` app-template Helm chart.
-Each instance is configured via patches applied on top of this component.
+Patches on top of this component configure each instance.
 
 ## Variables
 
@@ -19,7 +19,7 @@ The component reads all secrets from the **hardcoded** path `infra/kubernetes/ma
 | `PROXY_FORWARDING_SECRET` | Velocity/BungeeCord proxy forwarding secret. |
 | `RCON_PASSWORD`           | RCON password for remote console access.     |
 
-> **Note:** The vault path is shared across all Minecraft instances and is not parameterized by `APP`.
+> **Note:** All Minecraft instances use the same vault path. `APP` does not change it.
 
 ## Usage
 
@@ -36,7 +36,6 @@ components:
 configMapGenerator:
   - name: minecraft-public-survival-world-config
     files:
-      - spigot.yml=config/spigot.yaml
       - paper-global.yml=config/paper-global.yaml
       - plugins.txt=config/plugins.txt
 generatorOptions:
