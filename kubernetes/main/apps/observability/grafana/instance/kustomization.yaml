@@ -6,3 +6,4 @@ resources:
   - ./external-secret.yaml
   - ./datasource.yaml
   - ./grafana.yaml
+  - ./litestream-config.yaml
