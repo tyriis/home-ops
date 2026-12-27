@@ -41,7 +41,7 @@ spec:
             nameOverride: *app
             image:
               repository: itzg/mc-proxy
-              tag: 2026.12.1@sha256:3a0f89205a1e5ba730136cf45d8ca2c598304f6e2a115a08cc39268128c9bf84
+              tag: 2026.12.2@sha256:70f712910d7605305c3da0b0a62f4786be6d15cd8c470297008d7c8e296fc0e7
             envFrom:
               - secretRef:
                   name: minecraft-velocity-proxy-rcon
