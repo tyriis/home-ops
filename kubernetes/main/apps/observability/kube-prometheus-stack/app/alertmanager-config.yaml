@@ -34,7 +34,7 @@ spec:
       - receiver: discord
         matchers:
           - name: severity
-            value: "critical|error"
+            value: "critical|error|warning"
             matchType: "=~"
   inhibitRules:
     - equal:
