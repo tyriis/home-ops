@@ -1,0 +1,93 @@
+---
+# sparkDash — monitoring dashboard for the DGX Sparks, hosted on bifrost.
+# Runs the PUBLISHED upstream image (multi-arch OCI index, linux/amd64 here)
+# instead of building from a local clone. The tag+digest pin is Renovate-
+# maintained; the traefik labels live in the host shim
+# (docker/bifrost/sparkdash/compose.yaml), the token in the host sops.env.
+#
+# Host state (config, SSH key) lives in named docker volumes, NOT in the
+# stack working_dir — the doco-cd clone stays disposable. Volumes must be
+# seeded once before the first deploy (see docker/bifrost/README.md).
+# The stack is registered in docker/.doco-cd.bifrost.yaml. Until the operator
+# removes the old local-build container (same container_name and port 5555),
+# doco-cd cannot bring this stack up.
+networks:
+  apps:
+    name: apps
+    external: false
+
+volumes:
+  config:
+    external: ${CONFIG_VOLUME_EXTERNAL:-false}
+    name: ${CONFIG_VOLUME_NAME:-sparkdash_config}
+    driver: ${VOLUME_DRIVER:-local}
+  secrets:
+    external: ${SECRETS_VOLUME_EXTERNAL:-false}
+    name: ${SECRETS_VOLUME_NAME:-sparkdash_secrets}
+    driver: ${VOLUME_DRIVER:-local}
+
+services:
+  # https://github.com/MiaAI-Lab/sparkDash (React 19 + Express 5, Apache-2.0)
+  # Monitors remote Sparks over SSH only (no local GPU on bifrost), so unlike
+  # upstream's own docker-compose.image.yml this runs unprivileged with a
+  # read-only rootfs. SSH is executed inside the container (server/collectors/
+  # ssh.js, BatchMode=yes), so the monitoring key is mounted below.
+  sparkdash:
+    image: ghcr.io/miaai-lab/sparkdash:2.95.0@sha256:4724a09cbbbb167392dc785fe72ce78a1d356bd0bf3400d11dc18f3aa2ceb28b
+    container_name: sparkdash
+    restart: unless-stopped
+    init: true
+    user: 1000:1000
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    pids_limit: 256
+    mem_limit: 512m
+    cpus: 1.0
+    ulimits:
+      nofile:
+        soft: 4096
+        hard: 8192
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      - apps
+    ports:
+      # Loopback only; Traefik reaches the container over the apps network.
+      # Must stay in the host loopbackAllowPorts, never publicAllowPorts.
+      - "127.0.0.1:5555:5555"
+    volumes:
+      # sparkDash seeds and writes config; SSH needs a writable dir for
+      # known_hosts, key at /run/ssh/id_ed25519 via SSH_IDENTITY_FILE.
+      - config:/app/config
+      - secrets:/run/ssh
+    env_file:
+      - ${SOPS_ENV_FILE:-sops.env}
+    environment:
+      - NODE_ENV=production
+      - BIND_HOST=0.0.0.0
+      - PORT=5555
+      - LLM_PORT=8888
+      - HOME=/tmp
+      - SSH_IDENTITY_FILE=/run/ssh/id_ed25519
+      - SPARKDASH_ALLOW_OPEN_REMOTE=0
+      - MODEL_PRICES_FETCH=true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:5555/api/health?token='+encodeURIComponent(process.env.SPARKDASH_TOKEN||'')).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
