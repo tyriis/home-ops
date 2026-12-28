@@ -124,20 +124,6 @@ repos:
           - --config
           - .prettierrc.yaml
 
-  - repo: https://github.com/k8s-at-home/sops-pre-commit
-    rev: v2.1.1
-    hooks:
-      - id: forbid-secrets
-        exclude: |
-          (?x)^(
-            devenv/.*|
-            kubernetes/main/apps/argo-system/argo-workflows/app/rbac.yaml|
-            kubernetes/main/apps/kube-tools/rbac.yaml|
-            kubernetes/main/apps/secops/rbac.yaml|
-            kubernetes/utility/apps/kube-tools/rbac.yaml|
-            kubernetes/utility/apps/secops/rbac.yaml
-          )$()
-
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
     hooks:
