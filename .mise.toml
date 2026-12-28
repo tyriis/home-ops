@@ -35,8 +35,8 @@
 "aqua:go-task/task" = "3.55.0"
 # https://mise-versions.jdx.dev/tools/trivy
 "aqua:aquasecurity/trivy" = "0.77.0"
-# https://mise-versions.jdx.dev/tools/mc
-"aqua:minio/mc" = "RELEASE.2025-08-13T08-35-41Z"
+# https://github.com/pgsty/mc — mcli, the Silo client fork of minio/mc (upstream archived)
+"github:pgsty/mc" = "RELEASE.2026-12-26T00-00-00Z"
 # https://mise-versions.jdx.dev/tools/openbao
 "aqua:openbao/openbao/bao" = "2.7.4"
 # https://mise-versions.jdx.dev/tools/litestream
