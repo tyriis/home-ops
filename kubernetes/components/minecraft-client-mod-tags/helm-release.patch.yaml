@@ -1,0 +1,31 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ${APP}
+spec:
+  values:
+    controllers:
+      minecraft:
+        containers:
+          app:
+            env:
+              DATAPACKS: /client-mod-tags
+    persistence:
+      client-mod-tags:
+        type: configMap
+        name: ${APP}-client-mod-tags
+        globalMounts:
+          - path: /client-mod-tags/pack.mcmeta
+            subPath: pack.mcmeta
+            readOnly: true
+          - path: /client-mod-tags/data/farmersdelight/tags/item/flint_tool_materials.json
+            subPath: farmersdelight-item-flint_tool_materials.json
+            readOnly: true
+          - path: /client-mod-tags/data/farmersdelight/tags/block/mineable/knife.json
+            subPath: farmersdelight-block-mineable-knife.json
+            readOnly: true
+          - path: /client-mod-tags/data/farmersdelight/tags/block/knife_instantly_mines.json
+            subPath: farmersdelight-block-knife_instantly_mines.json
+            readOnly: true
