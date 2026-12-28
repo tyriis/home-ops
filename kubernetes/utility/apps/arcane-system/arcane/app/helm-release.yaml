@@ -36,7 +36,7 @@ spec:
           app:
             image:
               repository: ghcr.io/getarcaneapp/manager
-              tag: v3.5.0@sha256:9774ca6c132ef1fbf327dac68ff9801605017a4fd20e7a8ae0e24dd047d43e63
+              tag: v3.5.1@sha256:94f04120be27ade4df7897c34aa90f125b8330956c0a3d415140fe49bf971131
             env:
               TZ: Europe/Vienna
               ARCANE_APP_URL: https://arcane.techtales.io
