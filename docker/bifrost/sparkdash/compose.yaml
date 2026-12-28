@@ -1,0 +1,13 @@
+---
+# project_directory: . keeps relative paths in the shared compose resolving against this host dir — see docker/README.md
+include:
+  - path: ../../deploy/sparkdash/compose.yaml
+    project_directory: .
+
+services:
+  sparkdash:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.sparkdash.rule=Host(`sparkdash.techtales.ai`)"
+      - "traefik.http.routers.sparkdash.entrypoints=websecure"
+      - "traefik.http.services.sparkdash.loadbalancer.server.port=5555"

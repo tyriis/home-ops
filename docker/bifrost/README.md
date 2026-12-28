@@ -12,7 +12,7 @@ is made (see [Future: tailnet + YubiKey ssh-agent](#future-tailnet--yubikey-ssh-
 | --------- | ---------------- | ----------------------- | --------------------------------------------------------- |
 | new-api   | `3000`           | `.doco-cd.bifrost.yaml` | `deploy/new-api` (digest-pinned image)                    |
 | traefik   | `80`/`443`       | `.doco-cd.bifrost.yaml` | `deploy/traefik` (tag-pinned image, bifrost include shim) |
-| sparkDash | `8080`           | — **not managed**       | none in repo (built from a local clone — see below)       |
+| sparkDash | `127.0.0.1:5555` | `.doco-cd.bifrost.yaml` | `deploy/sparkdash` (published ghcr image) + host shim     |
 | arcane    | — (Traefik)      | `.doco-cd.bifrost.yaml` | `deploy/arcane` (digest-pinned image)                     |
 | vlagent   | `127.0.0.1:9500` | `.doco-cd.bifrost.yaml` | `deploy/victoria-logs-collector` (log shipper, see below) |
 
@@ -123,6 +123,43 @@ applies `docker/.doco-cd.bifrost.yaml`. Before the first deploy:
     Change it immediately and enable 2FA. The Docker socket is mounted read-write, so this UI is
     root-equivalent on the host — never expose it beyond the LAN.
 - Let doco-cd deploy (or `docker compose up -d` in a service dir for a manual test).
+
+## sparkDash
+
+The live container is still built from a local clone at
+`/persistent/docker/sparkdash`. It is outside doco-cd. The repo now also
+holds a compose for the **published upstream image**. Renovate maintains the
+tag+digest pin of `ghcr.io/miaai-lab/sparkdash`. The files are the shared
+`docker/deploy/sparkdash/compose.yaml` and the host shim
+`docker/bifrost/sparkdash/`. The published image was verified on amd64: it
+runs healthy under the full hardening set of this compose. The stack is
+registered in `.doco-cd.bifrost.yaml`, so doco-cd deploys it once the old
+container no longer holds `container_name: sparkdash` and port `5555`.
+
+Cutover (operator executes):
+
+1. Seed the named volumes once from the old stack tree on bifrost (commands below).
+2. Refresh `docker/bifrost/sparkdash/sops.env` with a new token value and re-encrypt it with sops (bifrost recipient). The current file carries the live token, and that token once lived in plaintext in the host compose.
+3. Stop and delete the old container, then let doco-cd deploy.
+4. Verify the image reference, `healthy` status, the dashboard over Traefik, and that the Sparks still report (proves the SSH key landed). Delete the old stack dir after a soak window.
+
+The container runs as uid 1000, and Docker creates volumes root-owned, so the chown in the seeding commands is required.
+The volumes `sparkdash_config` and `sparkdash_secrets` become the source of truth. The old `/persistent/docker/sparkdash` tree is no longer mounted.
+
+Seeding commands for step 1, run on bifrost:
+
+```bash
+docker volume create sparkdash_config
+docker volume create sparkdash_secrets
+docker run --rm \
+  -v /persistent/docker/sparkdash/config:/src:ro \
+  -v sparkdash_config:/dst \
+  alpine sh -c 'cp -a /src/. /dst/ && chown -R 1000:1000 /dst'
+docker run --rm \
+  -v /persistent/docker/sparkdash/secrets:/src:ro \
+  -v sparkdash_secrets:/dst \
+  alpine sh -c 'cp /src/sparkdash_ed25519 /dst/id_ed25519 && chmod 600 /dst/id_ed25519 && chown -R 1000:1000 /dst'
+```
 
 ## SSH key provisioning on the DGX Sparks
 
