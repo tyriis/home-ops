@@ -6,6 +6,7 @@ resources:
   - ./config-map.yaml
 components:
   - ../../../../../components/minecraft
+  - ../../../../../components/minecraft-client-mod-tags
 configMapGenerator:
   - name: minecraft-public-lobby-world-config
     files:
