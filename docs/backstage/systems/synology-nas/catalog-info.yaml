@@ -23,5 +23,3 @@ spec:
   owner: home-ops
   domain: home
   type: storage
-  lifecycle: production
-  system: synology

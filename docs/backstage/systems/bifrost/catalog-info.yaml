@@ -4,7 +4,7 @@ apiVersion: backstage.io/v1alpha1
 kind: System
 metadata:
   name: bifrost
-  description: ASUS NUC 14 Essential (Intel N250) mini-server — LLM API gateway (new-api), sparkDash monitoring host, tailnet exit node
+  description: ASUS NUC 14 Essential (Intel N250) mini-server — LLM API gateway (new-api), sparkDash monitoring host, Tailscale exit node and LAN subnet router, Arcane edge agent, metrics and log shipping host
   annotations:
     backstage.io/techdocs-ref: dir:.
     github.com/project-slug: tyriis/home-ops
@@ -28,10 +28,9 @@ metadata:
     - gateway
     - monitoring
     - exit-node
+    - subnet-router
     - doco-cd
 spec:
   owner: home-ops
   domain: home
   type: server
-  lifecycle: production
-  system: bifrost

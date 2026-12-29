@@ -1,0 +1,12 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/catalog-info.json
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: home-ops
+  description: Owner of the home-ops systems and components
+spec:
+  type: team
+  profile:
+    displayName: home-ops
+  children: []

@@ -31,8 +31,8 @@ metadata:
     - exit-node
     - doco-cd
     - synology
+    - bifrost
 spec:
   type: service
   lifecycle: production
-  system: nas
   owner: home-ops
