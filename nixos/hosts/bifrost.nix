@@ -32,6 +32,17 @@
   services.hardenVerify = {
     publicAllowPorts = [ 22 80 443 ];
     loopbackAllowPorts = [ 8429 9100 9500 9633 9120 8080 53 ];
+    # Must match `tailscale debug prefs` AdvertisedRoutes: exit prefixes + LAN subnets.
+    tailscale = {
+      enable = true;
+      advertisedRoutes = [
+        "0.0.0.0/0"
+        "::/0"
+        "192.168.1.0/24"
+        "192.168.30.0/24"
+        "192.168.100.0/24"
+      ];
+    };
   };
 
   # Tailscale subnet-router role: rp_filter must trust tailscaled's fwmark
