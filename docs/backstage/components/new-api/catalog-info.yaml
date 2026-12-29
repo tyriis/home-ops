@@ -1,0 +1,42 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/catalog-info.json
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: new-api
+  description: |
+    Self-hosted LLM API gateway and token relay (New API, a one-api fork). Runs as a doco-cd stack
+    on the bifrost host; Traefik serves it at techtales.ai. The container publishes on host
+    loopback only. Its SQLite store replicates continuously to silo via a litestream sidecar.
+  annotations:
+    backstage.io/techdocs-ref: dir:.
+  links:
+    - url: https://github.com/tyriis/home-ops/tree/main/docker/deploy/new-api
+      title: Shared compose definition
+      icon: github
+      type: github-repository
+    - url: https://github.com/tyriis/home-ops/tree/main/docker/bifrost/new-api
+      title: Host stack (bifrost)
+      icon: github
+      type: github-repository
+    - url: https://github.com/Calcium-Ion/new-api
+      title: Upstream Repository
+      icon: github
+      type: github-repository
+    - url: https://techtales.ai
+      title: Gateway
+      icon: dashboard
+      type: other
+  tags:
+    - llm
+    - gateway
+    - api
+    - sqlite
+    - litestream
+    - doco-cd
+    - docker-host
+spec:
+  type: service
+  lifecycle: production
+  system: bifrost
+  owner: home-ops

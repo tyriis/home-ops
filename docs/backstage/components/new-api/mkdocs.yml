@@ -1,0 +1,7 @@
+---
+site_name: new-api
+nav:
+  - Home: index.md
+
+plugins:
+  - techdocs-core

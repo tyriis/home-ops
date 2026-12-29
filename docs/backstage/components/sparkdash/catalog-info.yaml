@@ -1,0 +1,41 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/catalog-info.json
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: sparkdash
+  description: |
+    sparkDash fleet dashboard for the DGX Sparks (GPU/system/LLM monitoring). Runs as a doco-cd
+    stack on the bifrost host using the published upstream image. It collects from each Spark over
+    SSH and serves the dashboard at sparkdash.techtales.ai through the bifrost Traefik.
+  annotations:
+    backstage.io/techdocs-ref: dir:.
+  links:
+    - url: https://github.com/tyriis/home-ops/tree/main/docker/deploy/sparkdash
+      title: Shared compose definition
+      icon: github
+      type: github-repository
+    - url: https://github.com/tyriis/home-ops/tree/main/docker/bifrost/sparkdash
+      title: Host stack (bifrost)
+      icon: github
+      type: github-repository
+    - url: https://github.com/MiaAI-Lab/sparkDash
+      title: Upstream Repository
+      icon: github
+      type: github-repository
+    - url: https://sparkdash.techtales.ai
+      title: Dashboard
+      icon: dashboard
+      type: other
+  tags:
+    - monitoring
+    - dashboard
+    - dgx-spark
+    - ssh
+    - doco-cd
+    - docker-host
+spec:
+  type: service
+  lifecycle: production
+  system: bifrost
+  owner: home-ops
