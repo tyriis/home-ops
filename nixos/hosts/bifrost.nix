@@ -32,7 +32,7 @@
   services.hardenVerify = {
     publicAllowPorts = [ 22 80 443 ];
     loopbackAllowPorts = [ 8429 9100 9500 9633 9120 8080 53 ];
-    # Must match `tailscale debug prefs` AdvertisedRoutes: exit prefixes + LAN subnets.
+    # Must match `tailscale debug prefs` AdvertiseRoutes: exit prefixes + LAN subnets.
     tailscale = {
       enable = true;
       advertisedRoutes = [
