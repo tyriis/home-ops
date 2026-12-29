@@ -3,21 +3,29 @@
 ASUS NUC 14 Essential (Intel N250) mini-server. Purpose: **LLM API gateway** (new-api) + **sparkDash host** (monitoring for
 the DGX Sparks).
 
-**LAN-only** — Tailscale is deliberately **not deployed** on this host until the tailnet decision
-is made (see [Future: tailnet + YubiKey ssh-agent](#future-tailnet--yubikey-ssh-agent)).
+**LAN-facing** — services serve the trusted LAN. The host nftables input policy is default-deny.
+bifrost runs Tailscale as the fleet exit node since 2026-12-08 (PR #12379) — see
+`docker/bifrost/tailscale/` and the `tailscale` component. Joining the Sparks themselves to the
+tailnet is still open (see [Future: tailnet + YubiKey ssh-agent](#future-tailnet--yubikey-ssh-agent)).
 
 ## Services
 
-| Service   | Host port        | Deploy config           | Compose                                                   |
-| --------- | ---------------- | ----------------------- | --------------------------------------------------------- |
-| new-api   | `3000`           | `.doco-cd.bifrost.yaml` | `deploy/new-api` (digest-pinned image)                    |
-| traefik   | `80`/`443`       | `.doco-cd.bifrost.yaml` | `deploy/traefik` (tag-pinned image, bifrost include shim) |
-| sparkDash | `127.0.0.1:5555` | `.doco-cd.bifrost.yaml` | `deploy/sparkdash` (published ghcr image) + host shim     |
-| arcane    | — (Traefik)      | `.doco-cd.bifrost.yaml` | `deploy/arcane` (digest-pinned image)                     |
-| vlagent   | `127.0.0.1:9500` | `.doco-cd.bifrost.yaml` | `deploy/victoria-logs-collector` (log shipper, see below) |
+| Service       | Host port        | Deploy config           | Compose                                                                  |
+| ------------- | ---------------- | ----------------------- | ------------------------------------------------------------------------ |
+| new-api       | `127.0.0.1:3000` | `.doco-cd.bifrost.yaml` | `deploy/new-api` (digest-pinned image)                                   |
+| traefik       | `80`/`443`       | `.doco-cd.bifrost.yaml` | `deploy/traefik` (tag-pinned image, bifrost include shim)                |
+| sparkDash     | `127.0.0.1:5555` | `.doco-cd.bifrost.yaml` | `deploy/sparkdash` (published ghcr image) + host shim                    |
+| arcane-agent  | — (outbound)     | `.doco-cd.bifrost.yaml` | `deploy/arcane-agent` (digest-pinned image)                              |
+| node-exporter | `127.0.0.1:9100` | `.doco-cd.bifrost.yaml` | `deploy/node-exporter` (also runs smartctl-exporter at `127.0.0.1:9633`) |
+| tailscale     | — (outbound)     | `.doco-cd.bifrost.yaml` | `deploy/tailscale` (exit node)                                           |
+| vmagent       | `127.0.0.1:8429` | `.doco-cd.bifrost.yaml` | `deploy/vmagent` (metrics shipper)                                       |
+| vlagent       | `127.0.0.1:9500` | `.doco-cd.bifrost.yaml` | `deploy/victoria-logs-collector` (log shipper, see below)                |
+
+doco-cd itself runs from a host-side bootstrap under `/persistent/doco-cd/` . Arcane gitops sync
+owns its lifecycle (ADR 0024), never doco-cd — its entry stays commented out of the deploy config.
 
 **Log shipping:** `victoria-logs-collector/` tails two streams and ships them to VictoriaLogs (`https://logs.techtales.io`)
-through vmauth with the bifrost unit token. `TZ=Europe/Vienna` is REQUIRED: rsyslog stamps
+through vmauth with the bifrost unit token. The stack requires `TZ=Europe/Vienna`: rsyslog stamps
 the file in local CEST and vlagent parses those timestamps in the container timezone — without it
 the lines ship with a 2h-future timestamp and fall outside every default Grafana time range.
 
@@ -38,8 +46,8 @@ NixOS activation scripts live only in `/var/log/messages`. The
 `sops.env` there must hold `VL_TOKEN` = the `VMAUTH_TOKEN_BIFROST` value from the `vmauth-tokens`
 secret (`kubernetes/utility/apps/observability/victoria-auth/app/secrets.sops.yaml`). Encrypt it with
 the bifrost recipient (`docker/bifrost/.*/sops\.env`). **The glob is `/var/log/messages*`, not a
-single path, and `/var/log` is mounted as a directory — this is a bug fix, not style.** logrotate
-runs with `copytruncate = true` (size 50M, rotate 4): the file is truncated in place, the inode
+single path, and the collector mounts `/var/log` as a directory — this is a bug fix, not style.** logrotate
+runs with `copytruncate = true` (size 50M, rotate 4): copytruncate truncates the file in place, the inode
 stays the same, and the tailer never loses the path. Restarting a wedged collector
 logs `rotated log file not found (inode=...)` and skips the gap — lines in rotated files already
 deleted/compressed (.gz is unreadable to vlagent) are lost for good.
@@ -63,7 +71,7 @@ placeholders here must be replaced with real sops-encrypted files before first d
 doco-cd on bifrost polls this repo with `target: bifrost` (`TARGET=bifrost` in each service `.env`) and
 applies `docker/.doco-cd.bifrost.yaml`. Before the first deploy:
 
-- Clone + pin the sparkDash source on the host (doco-cd never pulls it — it is gitignored):
+- Clone + pin the sparkDash source on the host (doco-cd never pulls it, and git ignores the clone):
 
   ```bash
   git clone https://github.com/MiaAI-Lab/sparkDash.git docker/deploy/sparkdash/sparkDash
@@ -76,7 +84,9 @@ applies `docker/.doco-cd.bifrost.yaml`. Before the first deploy:
   (replace the PLACEHOLDER IPs) or just add units through the sparkDash UI.
 - new-api first deploy (before the service starts):
   - `.sops.yaml` has the bifrost creation rule (`docker/bifrost/.*/sops\.env$`). The matching
-    **private** age key must be present in bifrost's doco-cd keyfile (`/etc/doco-cd/age-keys.txt`)
+    **private** age key must be present in bifrost's doco-cd keyfile
+    (`/persistent/doco-cd/age-keys.txt` — impermanence wipes `/etc` at every boot, so the keyfile
+    lives on the persistent subvolume)
     or doco-cd cannot decrypt `sops.env` at deploy time.
   - On the bifrost host, the data volume must be owned by the service UID (Docker creates
     named volumes root-owned. UID 1001 could not write it otherwise):
@@ -90,12 +100,12 @@ applies `docker/.doco-cd.bifrost.yaml`. Before the first deploy:
     gateway over the internal `apps` network, and the host nftables input policy
     drops all new connections but 22 — a wider bind adds exposure, not reachability.
     On a fresh install, complete the web setup wizard **immediately** (the setup
-    endpoint is unauthenticated until the admin account exists) and enable 2FA.
+    app does not authenticate the setup endpoint until the admin account exists) and enable 2FA.
     If a first-boot browser from another machine is unavoidable, bind `0.0.0.0`
     only for that window and revert.
 - traefik first deploy (before the service starts):
   - Set the Let's Encrypt registration email in `docker/bifrost/traefik/.env`
-    (uncomment `ACME_EMAIL=`) — compose fails fast until it is provided.
+    (uncomment `ACME_EMAIL=`) — compose fails fast until you provide it.
   - Replace the sops placeholder with the real Cloudflare DNS API token (Zone:DNS:Edit,
     scoped token — same age-keyfile requirement as new-api above):
 
@@ -103,8 +113,8 @@ applies `docker/.doco-cd.bifrost.yaml`. Before the first deploy:
     mise exec -- sops docker/bifrost/traefik/sops.env
     ```
 
-  - Pre-create the ACME store on the host — a bind-mounted file target that does not exist
-    is created as a **directory** by Docker and traefik then fails to start (gitignored
+  - Pre-create the ACME store on the host — Docker creates a missing bind-mounted file target
+    as a **directory** and traefik then fails to start (gitignored
     runtime state, holds the ACME account private key — never commit it):
 
     ```bash
@@ -113,15 +123,19 @@ applies `docker/.doco-cd.bifrost.yaml`. Before the first deploy:
     ```
 
   - `WEB_IP=0.0.0.0` publishes 80/443 on all bifrost interfaces (LAN reverse proxy).
-- arcane first deploy (before the service starts):
-  - `docker/bifrost/arcane/sops.env` holds a SOPS-encrypted `ENCRYPTION_KEY` (32 bytes) that doco-cd decrypts at deploy time using bifrost's age keyfile (`/etc/doco-cd/age-keys.txt`) — the same requirement as new-api/traefik.
-  - No manual volume chown is needed (unlike new-api): Arcane starts as root and chowns `/app/data` to
-    `PUID`/`PGID` (1000:1000) before dropping privileges. Do not add `cap_drop`/`user:`/`read_only:` to the
-    Arcane service — the startup chown/drop requires `CAP_CHOWN`/`CAP_SETUID`/`CAP_SETGID`.
-  - The Traefik Cloudflare DNS token must be extended to the `techtales.io` zone so the `arcane.techtales.io` certificate can be issued (DNS-01).
-  - Traefik serves the UI at `https://arcane.techtales.io` (LAN-only). First login is `arcane` / `arcane-admin`.
-    Change it immediately and enable 2FA. The Docker socket is mounted read-write, so this UI is
-    root-equivalent on the host — never expose it beyond the LAN.
+- arcane-agent first deploy (before the service starts):
+  - bifrost runs only the **Arcane edge agent** — the manager itself lives on the utility cluster
+    (`https://arcane.techtales.io`, ADR 0028). The agent dials out over a gRPC tunnel. It opens no
+    inbound port and Traefik routes nothing for it.
+  - `docker/bifrost/arcane-agent/sops.env` holds the `ARCANE_AGENT_TOKEN` (an `arc_etkn_…` enrollment
+    token, minted per agent in the manager UI per the arcane-manager-agent-ops procedure) that
+    doco-cd decrypts at deploy time using bifrost's age keyfile
+    (`/persistent/doco-cd/age-keys.txt`) — the same requirement as new-api/traefik.
+  - `ARCANE_MANAGER_API_URL` must be set in `docker/bifrost/arcane-agent/.env` (compose fails fast
+    with `:?` guards otherwise).
+  - The agent mounts `/var/run/docker.sock` read-write by design — it supervises compose projects,
+    including the doco-cd container (ADR 0024). Treat the manager's credential to this host as
+    root-equivalent on the host.
 - Let doco-cd deploy (or `docker compose up -d` in a service dir for a manual test).
 
 ## sparkDash
@@ -131,7 +145,7 @@ The live container is still built from a local clone at
 holds a compose for the **published upstream image**. Renovate maintains the
 tag+digest pin of `ghcr.io/miaai-lab/sparkdash`. The files are the shared
 `docker/deploy/sparkdash/compose.yaml` and the host shim
-`docker/bifrost/sparkdash/`. The published image was verified on amd64: it
+`docker/bifrost/sparkdash/`. We verified the published image on amd64: it
 runs healthy under the full hardening set of this compose. The stack is
 registered in `.doco-cd.bifrost.yaml`, so doco-cd deploys it once the old
 container no longer holds `container_name: sparkdash` and port `5555`.
@@ -143,7 +157,7 @@ Cutover (operator executes):
 3. Stop and delete the old container, then let doco-cd deploy.
 4. Verify the image reference, `healthy` status, the dashboard over Traefik, and that the Sparks still report (proves the SSH key landed). Delete the old stack dir after a soak window.
 
-The container runs as uid 1000, and Docker creates volumes root-owned, so the chown in the seeding commands is required.
+The container runs as uid 1000, and Docker creates volumes root-owned, so the seeding commands must chown the copied files.
 The volumes `sparkdash_config` and `sparkdash_secrets` become the source of truth. The old `/persistent/docker/sparkdash` tree is no longer mounted.
 
 Seeding commands for step 1, run on bifrost:
@@ -200,10 +214,10 @@ Notes:
 
 ## litestream backups
 
-`new-api` is the only stateful service on this host besides arcane and traefik. Its
-SQLite store (`/data/one-api.db`, WAL mode — verified live 2026-11-25) is replicated
-continuously to MinIO by the `litestream` sidecar added to the shared
-`docker/deploy/new-api/compose.yaml`. Tenant identity is the app, not the host:
+`new-api` is the only application with a stateful store on this host (the Arcane agent and
+traefik keep only their own volume/ACME state). The `litestream` sidecar added to the shared
+`docker/deploy/new-api/compose.yaml` replicates its SQLite store
+(`/data/one-api.db`, WAL mode — verified live 2026-11-25) continuously to MinIO. Tenant identity is the app, not the host:
 bucket `litestream`, prefix `new-api/`, MinIO user `litestream-new-api`
 (readonly sibling `litestream-new-api-ro` for restores). Terraform source:
 techtales-io/terraform-minio PR #517.
@@ -283,4 +297,4 @@ Out of scope for now:
   sparkDash's `tailscaleMonitoring` unit flag once done. bifrost itself joined
   the tailnet as exit node on 2026-12-08 (PR #12379).
 - Replace the passphrase-less file key with a YubiKey-backed ssh-agent: reserved mount point and
-  wiring are documented in `docker/deploy/sparkdash/README.md`.
+  wiring live in `docker/deploy/sparkdash/README.md`.

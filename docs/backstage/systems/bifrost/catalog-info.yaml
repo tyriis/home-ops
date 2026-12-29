@@ -4,20 +4,31 @@ apiVersion: backstage.io/v1alpha1
 kind: System
 metadata:
   name: bifrost
-  description: ASUS NUC 14 Essential (Intel N250) mini-server — LLM API gateway (new-api) host
+  description: ASUS NUC 14 Essential (Intel N250) mini-server — LLM API gateway (new-api), sparkDash monitoring host, tailnet exit node
   annotations:
     backstage.io/techdocs-ref: dir:.
     github.com/project-slug: tyriis/home-ops
   links:
-    - url: https://ai.techtales.io
+    - url: https://techtales.ai
       title: new-api gateway
       icon: dashboard
       type: other
+    - url: https://sparkdash.techtales.ai
+      title: sparkDash dashboard
+      icon: dashboard
+      type: other
+    - url: https://github.com/tyriis/home-ops
+      title: home-ops
+      icon: github
+      type: github-repository
   tags:
     - docker
     - nixos
     - llm
     - gateway
+    - monitoring
+    - exit-node
+    - doco-cd
 spec:
   owner: home-ops
   domain: home
