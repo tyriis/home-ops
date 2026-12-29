@@ -1,0 +1,128 @@
+---
+# restic — per-volume backup container template for docker lanes (volsync-style
+# isolation: one named volume, one restic repository, one IAM identity, one
+# password per consumer). Include this from a host stack dir and drive it with
+# .env (CONTAINER_NAME, BACKUP_VOLUME) + sops.env (RESTIC_REPOSITORY,
+# RESTIC_PASSWORD, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY for THAT volume's
+# identity only). A compromised container can therefore read and delete only
+# its own repository.
+#
+# The loop ticks hourly. Every tick refreshes the attempt heartbeat; backup
+# runs when the last success is older than BACKUP_INTERVAL_SECONDS (restic
+# init is automatic on first run); integrity check runs every
+# CHECK_INTERVAL_SECONDS with a read-data subset. Metrics land as node-exporter
+# textfile gauges (see docker/deploy/node-exporter) and are alerted on via the
+# vmalert host-backup rules.
+#
+# Backups run as root because Docker creates volume data root-owned; the
+# container is capability-free, read-only and sees its source mounted :ro.
+services:
+  restic:
+    image: docker.io/restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a
+    container_name: ${CONTAINER_NAME:-restic}
+    hostname: ${CONTAINER_NAME:-restic}
+    restart: unless-stopped
+    init: true
+    # The image default user is unprivileged; root is required to read
+    # root-owned volume data and to write the shared metrics directory.
+    user: root
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      # restic pack index cache + loop state; sized for a full volume sweep.
+      - /tmp:rw,noexec,nosuid,size=512m
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      - apps
+    env_file:
+      - ${SOPS_ENV_FILE:-sops.env}
+    environment:
+      - VOLUME_LABEL=${BACKUP_VOLUME:-}
+      - CONTAINER_NAME=${CONTAINER_NAME:-restic}
+      - TICK_SECONDS=${TICK_SECONDS:-3600}
+      - BACKUP_INTERVAL_SECONDS=${BACKUP_INTERVAL_SECONDS:-86400}
+      - CHECK_INTERVAL_SECONDS=${CHECK_INTERVAL_SECONDS:-604800}
+      # MinIO needs path-style addressing; restic 0.20 reads this env (no CLI flag).
+      - AWS_S3_FORCE_PATH_STYLE=true
+    volumes:
+      - data:/data:ro
+      - ${METRICS_DIR:-/persistent/docker/metrics/textfile}:/metrics:rw
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        # Misconfiguration fails loudly at runtime; the template renders
+        # standalone so CI compose checks stay green.
+        if [ -z "$$VOLUME_LABEL" ] || [ "$$CONTAINER_NAME" = restic ]; then
+          echo "FATAL: .env must set CONTAINER_NAME and BACKUP_VOLUME" >&2
+          exit 1
+        fi
+        STATE=/tmp/state
+        mkdir -p "$$STATE"
+        emit() {
+          printf '%s\n' \
+            "backup_last_attempt_unix{volume=\"$$VOLUME_LABEL\"} $$(cat "$$STATE/attempt" 2>/dev/null || echo 0)" \
+            "backup_last_success_unix{volume=\"$$VOLUME_LABEL\"} $$(cat "$$STATE/success" 2>/dev/null || echo 0)" \
+            "backup_check_last_success_unix{volume=\"$$VOLUME_LABEL\"} $$(cat "$$STATE/check" 2>/dev/null || echo 0)" \
+            "backup_last_exit_code{volume=\"$$VOLUME_LABEL\"} $$(cat "$$STATE/exit" 2>/dev/null || echo 1)" \
+            > "/metrics/.$${HOSTNAME}.prom.tmp"
+          mv "/metrics/.$${HOSTNAME}.prom.tmp" "/metrics/$${HOSTNAME}.prom" || {
+          echo "FATAL: cannot write /metrics/$${HOSTNAME}.prom (metrics mount?)" >&2
+          exit 1
+        }
+        }
+        while true; do
+          NOW=$$(date +%s)
+          echo "$$NOW" > "$$STATE/attempt"
+          if [ $$((NOW - $$(cat "$$STATE/success" 2>/dev/null || echo 0))) -ge "$$BACKUP_INTERVAL_SECONDS" ]; then
+            restic snapshots >/dev/null 2>&1 || restic init
+            if restic backup --one-file-system /data; then
+              if restic forget --keep-daily 7 --keep-weekly 5 --keep-monthly 6 --prune; then
+                date +%s > "$$STATE/success"
+                echo 0 > "$$STATE/exit"
+              else
+                echo 2 > "$$STATE/exit"
+              fi
+            else
+              echo 1 > "$$STATE/exit"
+            fi
+          fi
+          if [ $$((NOW - $$(cat "$$STATE/check" 2>/dev/null || echo 0))) -ge "$$CHECK_INTERVAL_SECONDS" ]; then
+            if restic check --read-data-subset=5%; then
+              date +%s > "$$STATE/check"
+            fi
+          fi
+          emit
+          sleep "$$TICK_SECONDS"
+        done
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "sh",
+          "-c",
+          "test $$(( $(date +%s) - $(cat /tmp/state/success 2>/dev/null || echo 0) )) -lt 93600",
+        ]
+      interval: 10m
+      timeout: 5s
+      retries: 3
+      start_period: 15m
+
+volumes:
+  data:
+    external: true
+    name: ${BACKUP_VOLUME:-restic-data}
+
+networks:
+  apps:
+    name: apps
+    external: false

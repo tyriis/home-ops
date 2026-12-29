@@ -7,6 +7,7 @@ services:
       - --path.sysfs=/host/sys
       - --path.udev.data=/host/root/run/udev/data
       - --web.listen-address=127.0.0.1:9100
+      - --collector.textfile.directory=/var/lib/node_exporter/textfile
       - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
     container_name: node-exporter
     logging:
@@ -24,6 +25,9 @@ services:
       - /:/host/root:ro
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
+      # Backup loops (docker/deploy/restic) drop gauges here; the directory is
+      # created by Docker on first deploy if the host lacks it.
+      - ${METRICS_DIR:-/persistent/docker/metrics/textfile}:/var/lib/node_exporter/textfile:ro
 
   smartctl-exporter:
     scale: ${ENABLE_SMARTCTL_EXPORTER:-1} # scale to 0 if you want to stop the service without losing data
