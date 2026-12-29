@@ -4,7 +4,8 @@ ASUS NUC 14 Essential (Intel N250) mini-server. Purpose: **LLM API gateway** (ne
 the DGX Sparks).
 
 **LAN-facing** — services serve the trusted LAN. The host nftables input policy is default-deny.
-bifrost runs Tailscale as the fleet exit node since 2026-12-08 (PR #12379) — see
+bifrost runs Tailscale as the fleet exit node and LAN subnet router since 2026-12-08 (PR #12379),
+advertising `192.168.1.0/24`, `192.168.30.0/24`, and `192.168.100.0/24` — see
 `docker/bifrost/tailscale/` and the `tailscale` component. Joining the Sparks themselves to the
 tailnet is still open (see [Future: tailnet + YubiKey ssh-agent](#future-tailnet--yubikey-ssh-agent)).
 
@@ -17,14 +18,14 @@ tailnet is still open (see [Future: tailnet + YubiKey ssh-agent](#future-tailnet
 | sparkDash     | `127.0.0.1:5555` | `.doco-cd.bifrost.yaml` | `deploy/sparkdash` (published ghcr image) + host shim                    |
 | arcane-agent  | — (outbound)     | `.doco-cd.bifrost.yaml` | `deploy/arcane-agent` (digest-pinned image)                              |
 | node-exporter | `127.0.0.1:9100` | `.doco-cd.bifrost.yaml` | `deploy/node-exporter` (also runs smartctl-exporter at `127.0.0.1:9633`) |
-| tailscale     | — (outbound)     | `.doco-cd.bifrost.yaml` | `deploy/tailscale` (exit node)                                           |
+| tailscale     | — (outbound)     | `.doco-cd.bifrost.yaml` | `deploy/tailscale` (exit node, LAN subnet router)                        |
 | vmagent       | `127.0.0.1:8429` | `.doco-cd.bifrost.yaml` | `deploy/vmagent` (metrics shipper)                                       |
 | vlagent       | `127.0.0.1:9500` | `.doco-cd.bifrost.yaml` | `deploy/victoria-logs-collector` (log shipper, see below)                |
 
 doco-cd itself runs from a host-side bootstrap under `/persistent/doco-cd/` . Arcane gitops sync
 owns its lifecycle (ADR 0024), never doco-cd — its entry stays commented out of the deploy config.
 
-**Log shipping:** `victoria-logs-collector/` tails two streams and ships them to VictoriaLogs (`https://logs.techtales.io`)
+**Log shipping:** `victoria-logs-collector/` tails three streams and ships them to VictoriaLogs (`https://logs.techtales.io`)
 through vmauth with the bifrost unit token. The stack requires `TZ=Europe/Vienna`: rsyslog stamps
 the file in local CEST and vlagent parses those timestamps in the container timezone — without it
 the lines ship with a 2h-future timestamp and fall outside every default Grafana time range.
@@ -39,6 +40,9 @@ embedded as `attrs`. Those logs live at the data root
 `/persistent/docker/containers/*/*-json.log` (persistent subvolume, writable btrfs). The collector
 bind-mounts that directory as `/host/containers:ro` and tails `*-json.log` as `app="containers"`,
 with the embedded `attrs.*` carrying the compose labels (same query shape as synology/truenas).
+
+**Audit log stream:** auditd writes `/var/log/audit/audit.log` on the persistent `/var/log/audit`
+subvolume. The collector reads it through the `/var/log` mount and ships it as `app="audit"`.
 
 Host syslog shipping stays regardless: `sshd`, kernel, and the
 NixOS activation scripts live only in `/var/log/messages`. The
@@ -140,40 +144,19 @@ applies `docker/.doco-cd.bifrost.yaml`. Before the first deploy:
 
 ## sparkDash
 
-The live container is still built from a local clone at
-`/persistent/docker/sparkdash`. It is outside doco-cd. The repo now also
-holds a compose for the **published upstream image**. Renovate maintains the
-tag+digest pin of `ghcr.io/miaai-lab/sparkdash`. The files are the shared
-`docker/deploy/sparkdash/compose.yaml` and the host shim
-`docker/bifrost/sparkdash/`. We verified the published image on amd64: it
-runs healthy under the full hardening set of this compose. The stack is
-registered in `.doco-cd.bifrost.yaml`, so doco-cd deploys it once the old
-container no longer holds `container_name: sparkdash` and port `5555`.
+sparkDash runs the published upstream image from `docker/deploy/sparkdash/compose.yaml` as a
+doco-cd stack (`.doco-cd.bifrost.yaml`). Renovate maintains the tag+digest pin of
+`ghcr.io/miaai-lab/sparkdash`. We verified the published image on amd64: it runs healthy under
+the full hardening set of this compose. The migration from the local-clone build ran on
+2026-12-28, and the old `/persistent/docker/sparkdash` tree is gone.
 
-Cutover (operator executes):
+The container runs as uid 1000. State lives in two named volumes:
 
-1. Seed the named volumes once from the old stack tree on bifrost (commands below).
-2. Refresh `docker/bifrost/sparkdash/sops.env` with a new token value and re-encrypt it with sops (bifrost recipient). The current file carries the live token, and that token once lived in plaintext in the host compose.
-3. Stop and delete the old container, then let doco-cd deploy.
-4. Verify the image reference, `healthy` status, the dashboard over Traefik, and that the Sparks still report (proves the SSH key landed). Delete the old stack dir after a soak window.
+- `sparkdash_config` (`/app/config`) holds the unit list `sparks.json`.
+- `sparkdash_secrets` (`/run/ssh`) holds the monitoring key `id_ed25519` with mode 0600.
 
-The container runs as uid 1000, and Docker creates volumes root-owned, so the seeding commands must chown the copied files.
-The volumes `sparkdash_config` and `sparkdash_secrets` become the source of truth. The old `/persistent/docker/sparkdash` tree is no longer mounted.
-
-Seeding commands for step 1, run on bifrost:
-
-```bash
-docker volume create sparkdash_config
-docker volume create sparkdash_secrets
-docker run --rm \
-  -v /persistent/docker/sparkdash/config:/src:ro \
-  -v sparkdash_config:/dst \
-  alpine sh -c 'cp -a /src/. /dst/ && chown -R 1000:1000 /dst'
-docker run --rm \
-  -v /persistent/docker/sparkdash/secrets:/src:ro \
-  -v sparkdash_secrets:/dst \
-  alpine sh -c 'cp /src/sparkdash_ed25519 /dst/id_ed25519 && chmod 600 /dst/id_ed25519 && chown -R 1000:1000 /dst'
-```
+Docker creates named volumes root-owned, so chown the copied files to 1000:1000 if you rebuild
+them. The volumes are the source of truth. The SSH key provisioning procedure is below.
 
 ## SSH key provisioning on the DGX Sparks
 
@@ -238,9 +221,9 @@ techtales-io/terraform-minio PR #517.
   the source database at startup. A `:ro` source mount fails immediately
   (seed-run proof 2026-11-25). Expect those two extra tables in
   `one-api.db` after the first deploy.
-- Split-DNS note: the sidecar service needs the host `dns:` override
-  (`192.168.100.1` first) — the daemon default resolver cannot see
-  `s3.techtales.io`.
+- Split-DNS note: Docker forwards container DNS queries to the host systemd-resolved stub
+  (`127.0.0.53`). The litestream container resolves `s3.techtales.io` to `192.168.100.2` without
+  a `dns:` override (verified live 2026-12-29).
 
 ### Seed test on a copy (proven 2026-11-25)
 
@@ -295,6 +278,6 @@ Out of scope for now:
 
 - Join the Sparks to the tailnet. Revisit `docker/deploy/tailscale` +
   sparkDash's `tailscaleMonitoring` unit flag once done. bifrost itself joined
-  the tailnet as exit node on 2026-12-08 (PR #12379).
+  the tailnet as exit node and LAN subnet router on 2026-12-08 (PR #12379).
 - Replace the passphrase-less file key with a YubiKey-backed ssh-agent: reserved mount point and
   wiring live in `docker/deploy/sparkdash/README.md`.

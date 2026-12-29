@@ -19,17 +19,19 @@ The admin UI requires login. Enable 2FA on the admin account. On a fresh install
 ## Deployment
 
 - Shared compose: `docker/deploy/new-api/compose.yaml` (digest-pinned image, Renovate-maintained)
-- Host shim: `docker/bifrost/new-api/compose.yaml` (include with `project_directory: .`, Traefik labels, `dns:` override for split-DNS)
+- Host shim: `docker/bifrost/new-api/compose.yaml` (include with `project_directory: .`, Traefik labels)
 - Registration: `docker/.doco-cd.bifrost.yaml` (`name: new-api`, `env_files: [.env]`)
+- DNS: Docker forwards container DNS queries to the host systemd-resolved stub. The litestream sidecar resolves `s3.techtales.io` without a `dns:` override.
 - State: named volume `new-api_data` holds the SQLite store at `/data/one-api.db` (WAL mode). The service UID is 1001. Chown the volume once at bootstrap.
 
 ## Backup
 
 A `litestream` sidecar (same compose project) replicates the SQLite store continuously to MinIO on
 silo: bucket `litestream`, prefix `new-api/`, MinIO user `litestream-new-api` with a read-only
-sibling for restores. The sidecar mounts the source volume read-write on purpose — litestream 0.5
-creates coordination tables inside the source database. Restore drills and the seed test are
-documented in `docker/bifrost/README.md`.
+sibling for restores. The sidecar mounts the source volume read-write on purpose. The pinned image
+creates coordination tables inside the source database. The image pin lives in
+`docker/deploy/new-api/compose.yaml`. See `docker/bifrost/README.md` for the restore drills and the
+seed test.
 
 ## Verify live state
 

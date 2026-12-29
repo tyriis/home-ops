@@ -132,7 +132,7 @@ in
             default = [ ];
             description = ''
               The ONE declared advertisement set, compared against
-              'tailscale debug prefs' AdvertisedRoutes. Empty = endpoint
+              'tailscale debug prefs' AdvertiseRoutes. Empty = endpoint
               posture (the #12055 coexistence rule: hosts advertise
               nothing while bifrost owns the LAN prefixes; filling this
               on an endpoint makes double-announcement machine-red).
@@ -272,7 +272,7 @@ in
         # ---- tailscale router contract ------------------------------------------
         ${lib.optionalString cfg.tailscale.enable ''
         probe ts_advertised_routes bash -c '
-          got=$(docker exec ${lib.escapeShellArg cfg.tailscale.container} tailscale debug prefs 2>/dev/null | jq -r "(.AdvertisedRoutes // []) | sort | unique | join(\",\")") || exit 1
+          got=$(docker exec ${lib.escapeShellArg cfg.tailscale.container} tailscale debug prefs 2>/dev/null | jq -r "(.AdvertiseRoutes // []) | sort | unique | join(\",\")") || exit 1
           [ -n "$got" ] || [ "${expectedRoutesJoined}" = "" ] || exit 1
           [ "$got" = "${expectedRoutesJoined}" ]'
         ''}

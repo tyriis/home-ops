@@ -15,4 +15,3 @@ metadata:
 spec:
   owner: home-ops
   domain: home
-  system: utility-cluster

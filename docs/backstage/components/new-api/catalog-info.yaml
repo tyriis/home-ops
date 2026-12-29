@@ -19,7 +19,7 @@ metadata:
       title: Host stack (bifrost)
       icon: github
       type: github-repository
-    - url: https://github.com/Calcium-Ion/new-api
+    - url: https://github.com/QuantumNous/new-api
       title: Upstream Repository
       icon: github
       type: github-repository

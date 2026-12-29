@@ -1,6 +1,6 @@
 ---
 site_name: bifrost
-site_description: bifrost — LLM API gateway host (NixOS)
+site_description: bifrost — NixOS docker-lane host (LLM gateway, sparkDash, Tailscale)
 
 nav:
   - Overview: index.md

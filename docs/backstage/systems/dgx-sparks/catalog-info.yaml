@@ -16,4 +16,3 @@ spec:
   owner: home-ops
   domain: home
   type: server
-  lifecycle: production
