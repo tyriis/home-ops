@@ -11,17 +11,17 @@ UI. The deployment runs as a doco-cd stack on the bifrost host.
 Traefik on bifrost serves the gateway at the apex domain
 [https://techtales.ai](https://techtales.ai) (router rule `Host(\`techtales.ai\`)`, TLS entry point
 443). The container publishes`WEB_HOST=127.0.0.1`on port 3000 — loopback only. Traefik reaches
-the app over the internal`apps` Docker network; a wider bind adds exposure without adding
+the app over the internal`apps` Docker network. A wider bind adds exposure without adding
 reachability because the host nftables input policy drops everything but the named ports.
 
-The admin UI requires login; enable 2FA on the admin account. On a fresh install the setup endpoint is unauthenticated until the admin account exists — complete the wizard immediately (see `docker/bifrost/README.md`).
+The admin UI requires login. Enable 2FA on the admin account. On a fresh install the app does not authenticate the setup endpoint until the admin account exists — complete the wizard immediately (see `docker/bifrost/README.md`).
 
 ## Deployment
 
 - Shared compose: `docker/deploy/new-api/compose.yaml` (digest-pinned image, Renovate-maintained)
 - Host shim: `docker/bifrost/new-api/compose.yaml` (include with `project_directory: .`, Traefik labels, `dns:` override for split-DNS)
 - Registration: `docker/.doco-cd.bifrost.yaml` (`name: new-api`, `env_files: [.env]`)
-- State: named volume `new-api_data` holds the SQLite store at `/data/one-api.db` (WAL mode). The service UID is 1001; the volume must be chowned once at bootstrap.
+- State: named volume `new-api_data` holds the SQLite store at `/data/one-api.db` (WAL mode). The service UID is 1001. Chown the volume once at bootstrap.
 
 ## Backup
 
