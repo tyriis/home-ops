@@ -217,6 +217,57 @@ data:
               summary: 'smartctl-exporter on {{ $labels.host }} is scraped but reports no disk.'
               description: 'up is 1 for {{ $labels.instance }} yet the store holds no smartctl_device_temperature series for it. The exporter is up and blind: it cannot read SMART (capabilities or device access), not a down scrape.'
 
+      # Docker-lane volume backups (docker/deploy/restic). Gauges come from the
+      # backup loop via the node-exporter textfile collector; node-exporter
+      # re-exposes them every scrape, so value staleness is visible even though
+      # a backup only lands daily. The attempt gauge distinguishes a dead loop
+      # from a failing one from a missing stack (absent).
+      - name: host-backup
+        type: prometheus
+        interval: 5m
+        rules:
+          - alert: HostBackupAttemptStale
+            expr: 'time() - backup_last_attempt_unix{host!=""} > 14400'
+            for: 30m
+            labels:
+              severity: critical
+            annotations:
+              summary: 'Backup loop on {{ $labels.host }}/{{ $labels.volume }} stopped ticking.'
+              description: 'No backup attempt heartbeat from {{ $labels.host }} volume {{ $labels.volume }} in over 4 hours (tick is hourly): container dead, image pull broken, or the doco-cd stack was never deployed. docker logs names the cause.'
+          - alert: HostBackupSuccessStale
+            expr: 'time() - backup_last_success_unix{host!=""} > 93600'
+            for: 30m
+            labels:
+              severity: critical
+            annotations:
+              summary: 'Last successful backup on {{ $labels.host }}/{{ $labels.volume }} is older than 26 hours.'
+              description: 'The loop runs (see HostBackupAttemptStale if not firing) but no backup+forget cycle completed for {{ $labels.volume }} on {{ $labels.host }} within a day plus slack. docker logs restic-* shows the restic error; a 403 means the per-volume IAM key rotated.'
+          - alert: HostBackupFailing
+            expr: 'backup_last_exit_code{host!=""} != 0'
+            for: 15m
+            labels:
+              severity: warning
+            annotations:
+              summary: 'Backup cycle failing on {{ $labels.host }}/{{ $labels.volume }} (exit {{ $value }}).'
+              description: 'Exit 1 = restic backup error, exit 2 = backup ok but forget/prune error on {{ $labels.volume }} ({{ $labels.host }}). docker logs the restic-* container for the repository-side cause.'
+          - alert: HostBackupCheckStale
+            expr: 'time() - backup_check_last_success_unix{host!=""} > 777600'
+            for: 6h
+            labels:
+              severity: warning
+            annotations:
+              summary: 'restic check has not passed on {{ $labels.host }}/{{ $labels.volume }} for 9 days.'
+              description: 'Weekly integrity check with read-data subset never succeeded for {{ $labels.volume }} on {{ $labels.host }}. Unverified backups are hopeful backups: run docker exec <container> restic check manually.'
+          - alert: HostBackupSeriesMissing
+            expr: 'absent(backup_last_attempt_unix{host="bifrost"})'
+            for: 6h
+            labels:
+              severity: warning
+              host: bifrost
+            annotations:
+              summary: 'No backup loop on {{ $labels.host }} reports at all.'
+              description: 'bifrost has written no backup_last_attempt_unix series in 6 hours, so no restic stack is deployed or the textfile volume mount is broken. 6h grace covers first deploy; beyond that the backup lane is dark. absent() is load-bearing: a missing series cannot go stale.'
+
       # NAS no longer has an in-cluster scrape: docker/nas/node-exporter listens on
       # loopback and the host's own vmagent pushes to this store, so the rule selects the
       # host label. The retired ScrapeConfig addressed these series by instance address.

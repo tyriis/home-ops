@@ -34,3 +34,13 @@ name: sparkdash
 working_dir: docker/bifrost/sparkdash
 env_files:
   - .env
+---
+name: restic-sparkdash-config
+working_dir: docker/bifrost/restic-sparkdash-config
+env_files:
+  - .env
+---
+name: restic-sparkdash-secrets
+working_dir: docker/bifrost/restic-sparkdash-secrets
+env_files:
+  - .env
