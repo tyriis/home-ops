@@ -84,6 +84,7 @@ Verify the live state instead of trusting this page. All probes run over SSH as 
 | Central metrics   | Query `up{host="bifrost"}` on the central VictoriaMetrics store                                                               | Five series at value 1 (node-exporter, smartctl-exporter, doco-cd, vlagent, vmagent) |
 | Central logs      | Query VictoriaLogs for `hostname:"bifrost"` with `app="syslog"`, `app="containers"`, and `app="audit"`                        | All three streams carry recent rows                                                  |
 | Declarative no-op | Run `cd /root/nixos && nixos-rebuild switch --flake .#bifrost` (seeded copy of this repo's `nixos/` tree, not a git checkout) | `Done.` with no diff                                                                 |
+| Seed matches repo | Run `diff -r /tmp/nixos /root/nixos` after `git archive origin/main nixos` from jarvis                                        | No diff and no "Only in" lines                                                       |
 
 ## Hardening and verification
 
