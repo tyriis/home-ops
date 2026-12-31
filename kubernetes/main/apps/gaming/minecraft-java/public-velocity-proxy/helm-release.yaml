@@ -51,7 +51,7 @@ spec:
               GID: 1000
               TYPE: VELOCITY
               # renovate: depName=PaperMC/Velocity datasource=github-tags
-              VELOCITY_VERSION: 4.4.1
+              VELOCITY_VERSION: 4.4.2
 
               # Memory settings
               INIT_MEMORY: 128M
