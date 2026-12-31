@@ -8,8 +8,8 @@ resources:
   - ./helm-release.yaml
   - ./oci-repository.yaml
   - ./vm-service-scrape.yaml
-components:
-  - ../../../../../components/minecraft-client-mod-tags
+# components:
+#   - ../../../../../components/minecraft
 configMapGenerator:
   - name: minecraft-fabric-world-config
     files:
