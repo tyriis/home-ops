@@ -52,3 +52,15 @@ spec:
     monitoring:
       serviceMonitor:
         enabled: true
+    # Chart default is 1Gi, which is documented to be short for repos of
+    # ~180 apps when a diff re-renders most of the tree: the main instance
+    # was OOMKilled (6 restarts) rendering PR 12842 on 2027-01-01. The limit
+    # also drives GOMEMLIMIT (90%), so the GC reclaims before the kernel kills
+    # a runaway render. Raise both keys: omitting requests.memory would drop
+    # it to 0 while overriding limits.
+    resources:
+      limits:
+        memory: 2Gi
+      requests:
+        cpu: 50m
+        memory: 512Mi
