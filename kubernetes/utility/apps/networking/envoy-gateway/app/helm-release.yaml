@@ -10,9 +10,11 @@ spec:
     kind: OCIRepository
     name: envoy-gateway
   install:
+    crds: Skip
     remediation:
       retries: -1
   upgrade:
+    crds: Skip
     cleanupOnFail: true
     remediation:
       retries: 3
