@@ -93,7 +93,22 @@
   # (docker/bifrost/victoria-logs-collector). logrotate bounds growth: the
   # file lives on the wiped root and would otherwise grow unbounded between
   # reboots; vlagent's messages* glob covers the rotated siblings.
-  services.rsyslogd.enable = true;
+  services.rsyslogd = {
+    enable = true;
+    # Explicit forwarding rules for kernel and audit messages that journald
+    # may not forward by default. Ensures dmesg and auditd events reach
+    # /var/log/messages for central collection.
+    extraConfig = ''
+      # Forward all kernel messages (facility 9/10)
+      kern.*                          /var/log/messages
+
+      # Forward audit messages (auth/authpriv facilities)
+      auth,authpriv.*                 /var/log/messages
+
+      # Ensure dockerd messages are forwarded
+      daemon.*                        /var/log/messages
+    '';
+  };
   services.journald.settings.Journal.ForwardToSyslog = true;
   services.logrotate = {
     enable = true;
