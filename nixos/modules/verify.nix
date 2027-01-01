@@ -200,7 +200,13 @@ in
           # kernel.printk=4) into tuple form ("4 4 1 7") on read.
           local want live i
           want=$(printf "%s" "$3" | tr -s "[:space:]" " "); want="''${want# }"; want="''${want% }"
-          live=$(sysctl -n "$2" 2>/dev/null | tr -s "[:space:]" " "); live="''${live# }"; live="''${live% }"
+          # NixOS maps boot.kernel.sysctl "zfs.*" keys to ZFS module parameters
+          # under /sys/module/zfs/parameters — sysctl(8) cannot read them.
+          case "$2" in
+            zfs.*) live=$(cat "/sys/module/zfs/parameters/''${2#zfs.}" 2>/dev/null | tr -s "[:space:]" " ") ;;
+            *) live=$(sysctl -n "$2" 2>/dev/null | tr -s "[:space:]" " ") ;;
+          esac
+          live="''${live# }"; live="''${live% }"
           local -a w l
           read -r -a w <<< "$want"; read -r -a l <<< "$live"
           [ "''${#l[@]}" -ge "''${#w[@]}" ] || { probe "$1" false; return; }
