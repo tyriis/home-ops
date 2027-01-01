@@ -55,7 +55,7 @@ spec:
         spec:
           initContainers:
             - name: litestream-restore
-              image: litestream/litestream:0.5.21@sha256:6b1f965e3f8d6bc6b8b6664f956526b340e10b5f7ae04dc2b51c9cbce097d1a1
+              image: litestream/litestream:0.5.22@sha256:9993c02646f520be09e2c806b02abd96cd71fa44cfd8b281841d99202373b833
               args:
                 - restore
                 - -if-db-not-exists
@@ -81,7 +81,7 @@ spec:
                   cpu: 10m
                   memory: 100Mi
             - name: litestream
-              image: litestream/litestream:0.5.21@sha256:6b1f965e3f8d6bc6b8b6664f956526b340e10b5f7ae04dc2b51c9cbce097d1a1
+              image: litestream/litestream:0.5.22@sha256:9993c02646f520be09e2c806b02abd96cd71fa44cfd8b281841d99202373b833
               args:
                 - replicate
               restartPolicy: Always
