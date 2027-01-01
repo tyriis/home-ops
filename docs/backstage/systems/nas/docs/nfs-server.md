@@ -1,116 +1,45 @@
 # NFS Server
 
-## prepare system
+The `nas` host serves NFS with the in-kernel Linux NFS server (`knfsd`). The NFS server is an OS service declared in `nixos/hosts/nas.nix` (`services.nfs.server`). It is not a doco-cd container.
 
-<https://nixos.wiki/wiki/Btrfs>
+## Exports
 
-Wipe existing partitions and create 1 partition on the disk `/dev/sda`
+The export list is the `services.nfs.server.exports` value in `nixos/hosts/nas.nix`. Live `exportfs -v` output matches this list.
 
-```bash
-printf "label: gpt\n,,L\n" | sfdisk /dev/sda
-```
+| Path                  | Client           | fsid | Options                                           |
+| --------------------- | ---------------- | ---- | ------------------------------------------------- |
+| `/mnt/tank/media`     | 192.168.100.0/24 | 1    | `rw,sync,no_subtree_check,sec=sys,no_root_squash` |
+| `/mnt/tank/immich`    | 192.168.100.0/24 | 2    | `rw,sync,no_subtree_check,sec=sys,no_root_squash` |
+| `/mnt/tank/fotos`     | 192.168.100.0/24 | 3    | `rw,sync,no_subtree_check,sec=sys,no_root_squash` |
+| `/mnt/tank/home`      | 192.168.100.0/24 | 4    | `rw,sync,no_subtree_check,sec=sys,no_root_squash` |
+| `/mnt/tank/public`    | 192.168.100.0/24 | 5    | `rw,sync,no_subtree_check,sec=sys,no_root_squash` |
+| `/mnt/tank/syncthing` | 192.168.100.0/24 | 6    | `rw,sync,no_subtree_check,sec=sys,no_root_squash` |
+| `/mnt/fast/csi`       | 192.168.100.0/24 | 8    | `rw,sync,no_subtree_check,sec=sys,no_root_squash` |
 
-Example output
+## Client and option rules
 
-```console
-Checking that no-one is using this disk right now ... OK
+- The LAN restriction is `192.168.100.0/24` on every export. The host has no public NFS surface.
+- `rw` lets cluster consumers write to the dataset.
+- `sync` gives clients committed-to-disk semantics. The SLOG device on the boot NVMe makes `sync` cheap.
+- `no_subtree_check` keeps client filehandles valid across dataset renames.
+- `sec=sys` passes numeric UID and GID values through, which matches the LAN-trusted segment.
+- `no_root_squash` is required for `csi-driver-nfs` provisioning.
 
-Disk /dev/sda: 232,89 GiB, 250059350016 bytes, 488397168 sectors
-Disk model: SSD 840 EVO 250G
-Units: sectors of 1 * 512 = 512 bytes
-Sector size (logical/physical): 512 bytes / 512 bytes
-I/O size (minimum/optimal): 512 bytes / 33553920 bytes
-Disklabel type: gpt
-Disk identifier: DDF96D31-B1A5-4ADE-B8F4-6EF3FA0347BF
+## fsid allocation
 
-Old situation:
+The `tank` exports use fsid 1 to 6. The single CSI lane `/mnt/fast/csi` uses fsid=8. The retired
+`tank/csi` export used fsid=7, and fsid=7 must never be reused. `/mnt/tank/csi` is an empty
+orphaned dataset, and it is safe to destroy at any time. All old `nfs-nas` PVs were recreatable
+pull-through cache, and they now provision empty on the `fast/csi` lane.
 
-Device       Start       End   Sectors   Size Type
-/dev/sda1     2048    206847    204800   100M EFI System
-/dev/sda2   206848    208895      2048     1M BIOS boot
-/dev/sda3   208896   2256895   2048000  1000M Linux filesystem
-/dev/sda4  2256896   2258943      2048     1M Linux filesystem
-/dev/sda5  2258944   2463743    204800   100M Linux filesystem
-/dev/sda6  2463744 488396799 485933056 231,7G Linux filesystem
+## Ports and firewall
 
->>> Script header accepted.
->>> Created a new GPT disklabel (GUID: 0B7D82AE-7917-154C-9650-C61ADD1AF2BF).
-/dev/sda1: Created a new partition 1 of type 'Linux filesystem' and of size 232,9 GiB.
-Partition #1 contains a vfat signature.
-/dev/sda2: Done.
+The server speaks NFSv4 on TCP port 2049 only. The NFSv3 portmap trio (111, 20048, 32803) stays closed. `nixos/modules/hardening.nix` admits TCP 2049 from `192.168.100.0/24` only. The fixed port keeps the nftables allowlist exact.
 
-New situation:
-Disklabel type: gpt
-Disk identifier: 0B7D82AE-7917-154C-9650-C61ADD1AF2BF
+## Consumer contract
 
-Device     Start       End   Sectors   Size Type
-/dev/sda1   2048 488396799 488394752 232,9G Linux filesystem
-
-The partition table has been altered.
-Calling ioctl() to re-read partition table.
-Syncing disks.
-```
-
-use the -f flag in case you have a previous filesystem
-
-```bash
-mkfs.btrfs -f /dev/sda1
-```
-
-Example output
-
-```console
-btrfs-progs v6.3
-See https://btrfs.readthedocs.io for more information.
-
-NOTE: several default settings have changed in version 5.15, please make sure
-      this does not affect your deployments:
-      - DUP for metadata (-m dup)
-      - enabled no-holes (-O no-holes)
-      - enabled free-space-tree (-R free-space-tree)
-
-Label:              (null)
-UUID:               c9c6ada9-b4c7-4369-970c-2b60f0169528
-Node size:          16384
-Sector size:        4096
-Filesystem size:    232.88GiB
-Block group profiles:
-  Data:             single            8.00MiB
-  Metadata:         DUP               1.00GiB
-  System:           DUP               8.00MiB
-SSD detected:       yes
-Zoned device:       no
-Incompat features:  extref, skinny-metadata, no-holes, free-space-tree
-Runtime features:   free-space-tree
-Checksum:           crc32c
-Number of devices:  1
-Devices:
-    ID       SIZE  PATH
-    1   232.88GiB  /dev/sda1
-```
-
-Create the btrfs subvolume
-
-```bash
-mkdir -p /mnt
-mount /dev/sda1 /mnt
-btrfs subvolume create /mnt/nfs
-umount /mnt
-```
-
-Mount the partitions and subvolumes
-
-```nix
-# mount external disk
-fileSystems."/mnt/volume1" = {
-  device = "/dev/disk/by-uuid/c9c6ada9-b4c7-4369-970c-2b60f0169528";
-  fsType = "btrfs";
-  options = [ "subvol=nfs" "compress=zstd" "noatime" ];
-};
-```
-
-Create export directory
-
-```bash
-mkdir /export
-```
+Dataset ownership must match the consuming pod UID and GID, which is 1000:1000 for cluster apps.
+`sec=sys` passes numeric IDs through. The kubelet `fsGroup` does not apply to inline NFS volumes.
+A restore from TrueNAS-era backups can preserve old owners (for example, syncthing ran 3001:3001).
+Re-chown writable datasets to 1000:1000 after a restore before reattaching them. Example:
+`chown -R 1000:1000 /mnt/tank/syncthing`.

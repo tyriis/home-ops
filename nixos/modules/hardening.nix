@@ -5,13 +5,22 @@
 # (brick risk without preloaded-module audit), LUKS/TPM + impermanence (phases B/C).
 { lib, config, pkgs, ... }:
 let
+  # One dport declaration serves both the ruleset below and verify.nix
+  # (security.hardening.inputDports), so the live-set expectation cannot
+  # drift from the installed rules.
+  sshPort = 22;
+  hairpinDports = [ 443 9000 9001 ];
+  nfsPort = 2049;
+  nfsDports = lib.optional config.services.nfs.server.enable nfsPort;
+  inputDports = lib.unique ([ sshPort ] ++ hairpinDports ++ nfsDports);
+
   # knfsd speaks on exactly one port when the fleet speaks NFSv4: the CSI
   # storage class pins nfsvers=4.2 and kubelet inline volumes default to v4,
   # so the v3 portmap trio (111/20048/32803) stays closed. The export list
   # (services.nfs.server.exports) already scopes WHO per dataset; this names
   # the single port and mirrors the export net.
-  nfsInputRule = lib.optionalString config.services.nfs.server.enable ''
-          ip saddr 192.168.100.0/24 tcp dport 2049 ct state new accept
+  nfsInputRule = lib.optionalString (nfsDports != [ ]) ''
+          ip saddr 192.168.100.0/24 tcp dport ${toString nfsPort} ct state new accept
 
 '';
   # journald's render path flipped between the locked rev (26.05.x) and
@@ -52,6 +61,8 @@ in
       '';
     })
   ];
+
+  security.hardening.inputDports = inputDports;
 
   # ---- sshd: complete the key-only lane --------------------------------
   # Do not pin ciphers/KEX: OpenSSH 10.x defaults are post-quantum hybrid;
@@ -110,7 +121,7 @@ in
           meta l4proto icmpv6 icmpv6 type nd-redirect drop
 
           # SSH: throttled; source set by security.hardening.sshAllowFrom
-          ${sshSrcPrefix}tcp dport 22 ct state new limit rate 30/minute burst 20 packets accept
+          ${sshSrcPrefix}tcp dport ${toString sshPort} ct state new limit rate 30/minute burst 20 packets accept
 
           # Container hairpin: an in-bridge reverse proxy (traefik) reaches
           # host-published backends via the docker0 gateway address, so those
@@ -119,7 +130,7 @@ in
           # the ports name exactly what may be reached: silo API + console
           # (9000, 9001) and the host ingress itself (443), which containers
           # like the silo console call by public URL for STS login tokens.
-          ip saddr 172.16.0.0/12 tcp dport { 9000, 9001, 443 } ct state new accept
+          ip saddr 172.16.0.0/12 tcp dport { ${lib.concatMapStringsSep ", " toString hairpinDports} } ct state new accept
 
           ${nfsInputRule}# Rate-limited log of new drops, then fall through to policy drop
           ct state new counter limit rate 10/minute log prefix "nft-input-drop: "

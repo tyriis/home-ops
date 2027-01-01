@@ -28,8 +28,8 @@
 #     consumer uid/gid before reattaching.
 #
 # POOL CREATION is installer-time, NOT declarative (NixOS imports, never
-# creates). Run from the NixOS live ISO (runbook: scratch/nas-install-
-# runbook.md; exact by-id paths verified 2026-12-19 there):
+# creates). Run from the NixOS live ISO (runbook: docs/backstage/systems/
+# nas/docs/pool-rebuild.md; exact by-id paths verified 2026-12-19 there):
 #
 #   zpool create -o ashift=12 -o autotrim=on tank \
 #     raidz2 <4x WD80EFPX by-id> log <boot-nvme-slog-part>
@@ -213,9 +213,10 @@
   # silo (pgsty/silo) runs under doco-cd like every compose workload; the
   # bucket-key / root credentials follow the proven truenas/synology
   # sops.env pattern. Host-side this needs ONLY the minio dataset (above)
-  # + data plane: docker data-root on tank/docker, host networking for
-  # 9000/9001. Compose lives in home-ops docker/deploy/nas/ — separate
-  # PR so the storage lane can be reviewed apart from the app lane.
+  # + data plane: docker data-root on /mnt/fast/docker, published ports
+  # 9000/9001 on the LAN. Compose lives in home-ops docker/nas/ with shared
+  # docker/deploy/ templates — separate PR so the storage lane can be
+  # reviewed apart from the app lane.
   virtualisation.docker = {
     enable = true;
     # data-root on the USB 870 EVO fast pool (2026-12-20 decision: docker
@@ -228,9 +229,10 @@
   };
 
   # ---------------------------------------------------------------- misc
-  # Users/services arrive with the doco-cd bootstrap PR (arcane-agent,
-  # vmagent, node-exporter, smartctl-exporter, gatus tiles, tailscale
-  # decision). Keep the first boot minimal: pool + knfsd is the reviewable
-  # unit.
+  # doco-cd bootstrap container runs on the host (Arcane-managed, ADR-0024)
+  # and deploys the 7 registered stacks. smartctl-exporter runs as a service
+  # of the node-exporter stack under doco-cd. gatus probes
+  # tcp://nas.techtales.io:2049. tailscale stays absent by design
+  # (exit-node duty lives on bifrost).
   system.stateVersion = "25.05";   # origin of this host image lineage; revisit at install
 }

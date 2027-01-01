@@ -19,7 +19,7 @@
         };
         # NAS storage lane (ADR-0031). Config filled from the live
         # installer session 2026-12-20; install via nixos-install --flake
-        # per scratch/nas-install-runbook.md.
+        # per docs/backstage/systems/nas/docs/pool-rebuild.md.
         nas = nixpkgs.lib.nixosSystem {
           system = "x86_64-linux";
           modules = [
