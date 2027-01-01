@@ -107,10 +107,11 @@ data:
           # verify-suite gauges (nixos/modules/verify.nix): red means the RUNNING host
           # diverged from its own declaration — sshd -T disagrees with the module, an
           # unexpected table/listener appeared, a sysctl drifted. Check name is in the
-          # series the annotation queries; 20m for = two missed intervals (10min timer
-          # + jitter) so a single transient probe hiccup never pages.
+          # series the annotation queries. The range form is load-bearing: a raw gauge
+          # falls inside VM's 5m instant lookback only half the time at the 10m push
+          # cadence, so `for: 20m` could never hold and a real RED would never page.
           - alert: HostHardenCheckFailing
-            expr: 'min by (host) (harden_check_ok{host!=""}) == 0'
+            expr: 'min by (host) (max_over_time(harden_check_ok{host!=""}[30m])) == 0'
             for: 20m
             labels:
               severity: warning
@@ -123,13 +124,23 @@ data:
           # so the old expression could never fire — neither for a dead timer nor a
           # dead host. absent() is the honest form: true while NO fresh sample
           # exists; 'for: 30m' rides out the normal 5m gaps between pushes.
-          # One rule per suite-running host (absent() takes a single selector).
+          # One rule per suite-running host (absent() takes a single selector):
+          # bifrost and nas both run the verify-suite.
           - alert: HostHardenSuiteStale
             expr: 'absent(harden_last_run_unix{host="bifrost"})'
             for: 30m
             labels:
               severity: warning
               host: bifrost
+            annotations:
+              summary: 'Verify-suite on {{ $labels.host }} stopped reporting.'
+              description: 'No fresh harden_last_run_unix sample from {{ $labels.host }} in over 30 minutes: timer dead, host dead, or the vmagent import/write path broken.'
+          - alert: HostHardenSuiteStale
+            expr: 'absent(harden_last_run_unix{host="nas"})'
+            for: 30m
+            labels:
+              severity: warning
+              host: nas
             annotations:
               summary: 'Verify-suite on {{ $labels.host }} stopped reporting.'
               description: 'No fresh harden_last_run_unix sample from {{ $labels.host }} in over 30 minutes: timer dead, host dead, or the vmagent import/write path broken.'

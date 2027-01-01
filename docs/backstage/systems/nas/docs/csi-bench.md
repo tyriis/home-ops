@@ -62,7 +62,8 @@ the sync NFS semantics.
 - Write-heavy components belong on local classes instead. Harbor jobservice
   and trivy are the known candidates.
 - No new write-heavy PVC may use `nfs-nas` while the SSD hangs off a USB
-  bridge. Move the disk to an internal SATA port first. The same rule keeps
-  the docker lane off this pool.
+  bridge. Move the disk to an internal SATA port first. This rule applies to
+  Kubernetes PVCs only. The Docker data-root lives on the `fast` pool by the
+  2026-12-20 decision.
 - The retired `tank/csi` export (fsid=7) must never be reused. New volumes
   land under `/mnt/fast/csi/` on both clusters.

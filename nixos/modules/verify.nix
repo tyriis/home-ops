@@ -33,6 +33,8 @@ let
 
   # Empty-string sysctl values are other modules' placeholders, not
   # assertions — a probe with no expectation can only lie; skip the line.
+  # Effective merged declaration: baseline keys from hardening.nix plus
+  # host-specific keys such as zfs.zfs_arc_max/min on nas.
   sysctlExpected = lib.mapAttrsToList
     (k: v: { key = k; val = boolStr v; })
     (lib.filterAttrs (_: v: boolStr v != "") config.boot.kernel.sysctl);
@@ -70,6 +72,9 @@ let
   expectedRoutesJoined = lib.concatStringsSep "," (lib.sort (a: b: a < b) cfg.tailscale.advertisedRoutes);
   auditLines = lib.concatStringsSep " && "
     (lib.mapAttrsToList (k: v: "auditctl -s | grep -q '^${k} ${v}$'") cfg.auditctlExpected);
+  tunProbeLine = lib.optionalString cfg.tailscale.enable ''
+    probe tun_loaded bash -c 'lsmod | grep -q "^tun "'
+  '';
 in
 {
   options.services.hardenVerify = {
@@ -106,8 +111,8 @@ in
 
     nftExpectedInputDports = lib.mkOption {
       type = lib.types.listOf lib.types.port;
-      default = [ 22 ];
-      description = "The ONLY tcp dports accepted in inet filter input. An empty input chain is ALSO red (polarity law).";
+      default = config.security.hardening.inputDports;
+      description = "The ONLY tcp dports accepted in inet filter input, taken from the hardening module declaration. An empty input chain is ALSO red (polarity law).";
     };
 
     publicAllowPorts = lib.mkOption {
@@ -218,10 +223,11 @@ in
         probe nft_no_unknown_tables bash -c '! nft list ruleset 2>/dev/null | grep "^table " | sed -e "s/^table //" -e "s/ *{.*//" | grep -qvE "^(${nftTableList})$"'
         # the accepted-dport set must equal the declared set exactly:
         # unexpected ports present -> red; declared ports missing -> red too.
+        # Both forms parse: single `tcp dport N` and set `tcp dport { A, B }`.
         probe nft_input_dports bash -c '
-          actual=$(nft list chain inet filter input 2>/dev/null | grep -E "accept" | grep -oE "tcp dport [0-9]+" | grep -oE "[0-9]+" | sort -u)
+          actual=$(nft list chain inet filter input 2>/dev/null | grep -E "accept" | grep -E "tcp dport" | sed -E -e "s/.*tcp dport //" -e "s/(ct state|accept).*//" | tr -d "{}" | tr "," "\n" | grep -oE "[0-9]+" | sort -u)
           expected=$(printf "%s\n" ${dportArgs} | sort -u)
-          [ "$actual" = "$expected" ]'
+          [ -n "$actual" ] && [ "$actual" = "$expected" ]'
 
         # ---- docker posture ---------------------------------------------------
         probe docker_data_root test "$(docker info -f "{{.DockerRootDir}}")" = ${lib.escapeShellArg (config.virtualisation.docker.daemon.settings."data-root" or "/var/lib/docker")}
@@ -267,7 +273,7 @@ in
         # tamper evidence in the active stream.
         probe journald_seal bash -c 'out=$(journalctl --verify 2>&1 | grep -iE "FAIL|corrupt" | grep -v "\.journal~:"); [ -z "$out" ]'
         probe earlyoom_active systemctl is-active --quiet earlyoom
-        probe tun_loaded bash -c 'lsmod | grep -q "^tun "'
+        ${tunProbeLine}
 
         # ---- tailscale router contract ------------------------------------------
         ${lib.optionalString cfg.tailscale.enable ''

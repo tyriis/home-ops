@@ -4,6 +4,8 @@
 
 # System: nas
 
+Historical Talos-era notes for the predecessor `nas01`/`nas02` cluster. The current host is `nas` on NixOS. See [Pool Rebuild Runbook](pool-rebuild.md) for the current host install and rebuild path.
+
 ## Installation and Configuration
 
 <!-- This section describes the steps required to install and configure the system, including any prerequisites and dependencies. -->

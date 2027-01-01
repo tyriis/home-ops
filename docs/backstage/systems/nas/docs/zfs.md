@@ -1,173 +1,80 @@
-# ZFS Setup nas02
+# ZFS
 
-<https://github.com/siderolabs/extensions/blob/main/storage/zfs/README.md>
+The `nas` host runs OpenZFS on NixOS. Two pools exist: `tank` on the four HDDs and `fast` on the USB SSD. Every dataset uses native encryption with a unique keyfile.
 
-test if zfs is working
+## Pools
 
-```console
-talosctl -n nas02 get extensions | grep zfs
+| Pool   | Vdev             | Devices                                                                                                      | State  |
+| ------ | ---------------- | ------------------------------------------------------------------------------------------------------------ | ------ |
+| `tank` | `raidz2` + `log` | Four WD Red Plus WD80EFPX 8 TB drives (`WD-RD3EAR9G`, `WD-RD3Y2ETG`, `WD-RD38RVAG`, `WD-RD396U0G`) plus SLOG | ONLINE |
+| `fast` | single disk      | Samsung 870 EVO 500 GB (`S6PYNL0TB36798Y`) on a USB bridge                                                   | ONLINE |
+
+The boot NVMe is a WD Black SN720 256G with serial `175015423704`. It has three partitions: p1
+is a 512M efi vfat partition, p2 is a 20G raw SLOG partition (`PARTLABEL slog`), and p3 is the
+btrfs root. The stable by-id paths are `nvme-WDC_WDS256G1X0C-00ENX0_175015423704` for the boot
+disk (p2 is the SLOG) and `ata-Samsung_SSD_870_EVO_500GB_S6PYNL0TB36798Y` for the fast disk.
+
+## Datasets
+
+The dataset table comes from the comments in `nixos/hosts/nas.nix`.
+
+| Dataset          | recordsize | compression | Purpose                                                                |
+| ---------------- | ---------- | ----------- | ---------------------------------------------------------------------- |
+| `tank/media`     | 1M         | lz4         | Video library (jellyfin/plex)                                          |
+| `tank/immich`    | 1M         | lz4         | Immich originals (Immich server is not here)                           |
+| `tank/fotos`     | 1M         | lz4         | Family photo archive                                                   |
+| `tank/minio`     | 1M         | zstd        | silo S3 objects (via Docker)                                           |
+| `tank/home`      | 128K       | lz4         | CSI-style volume data                                                  |
+| `tank/public`    | 128K       | lz4         | Public data                                                            |
+| `tank/syncthing` | 128K       | lz4         | Syncthing data                                                         |
+| `tank/csi`       | 128K       | lz4         | Retired 2026-12-21: export gone, empty orphan, safe to destroy anytime |
+| `fast/docker`    | 128K       | zstd        | Docker data-root, excluded from snapshots                              |
+| `fast/csi`       | 128K       | zstd        | NFS PV target, exported as fsid=8                                      |
+
+Pool-wide properties are `atime=off` and `xattr=sa` at create time. `acltype=posixacl` applies to
+`csi` and `minio` for Harbor ACL semantics. The `tank` mountpoints live under `/mnt/tank`.
+`fast/docker` hosts the Docker data-root at `/mnt/fast/docker`. `fast/csi` is exported over NFS
+and backed by the `fast` pool.
+
+## Encryption and keys
+
+Every dataset uses `encryption=aes-256-gcm` and `keyformat=passphrase` with a unique per-dataset
+passphrase. The key location is `keylocation=file:///var/lib/zfs-keys/<pool>/<dataset>.key`. Ten
+keyfiles exist: `fast/{csi,docker}` and
+`tank/{csi,fotos,home,immich,media,minio,public,syncthing}`. Keyfiles are mode 0600, and the key
+directories are mode 0700.
+
+The passphrase escrow is `dataset-keys.json` plus the vault passphrase. It lives in the password
+manager and in a printed copy held by tyriis. Encryption protects against pool-only theft, not a
+stolen chassis. Off-box copies remain the real boundary.
+
+## Stage-2 import
+
+The initrd cannot read keyfiles under `/var/lib/zfs-keys`. The custom `zfs-data-import` stage-2
+unit imports cache-listed pools after `local-fs.target` and before Docker and knfsd. The unit
+runs `zpool import -c /etc/zfs/zpool.cache -a || true`, then `zfs load-key -a || true`, then
+`zfs mount -a`. Import from the cache only. Never use `zpool import -s` or any scan import,
+because a vault disk such as `external1` must never enter this path. The unit is required by
+`docker.service` and `nfs-server.service`, and the NFS exports republish after the datasets mount.
+
+## ARC and scrub
+
+The host sets `zfs.zfs_arc_max=25769803776` (24 GiB) and `zfs.zfs_arc_min=4294967296` (4 GiB). `services.zfs.autoScrub` runs weekly on the `tank` pool only. The USB `fast` pool is not scrubbed. `boot.zfs.forceImportRoot` stays `false`.
+
+## Disaster recovery
+
+Use the passphrase escrow and the cache-only import path. Do not scan for pools.
+
+```sh
+install -d -m 0700 /var/lib/zfs-keys/tank /var/lib/zfs-keys/fast
+# Restore each keyfile from escrow with mode 0600:
+install -m 0600 -t /var/lib/zfs-keys/tank /path/to/escrow/tank-media.key
+zpool import -c /etc/zfs/zpool.cache -a
+zfs load-key -a
+zfs mount -a
+exportfs -ra
 ```
 
-should show something like
+## History
 
-```console
-NODE    NAMESPACE   TYPE              ID            VERSION   NAME          VERSION
-nas02   runtime     ExtensionStatus   3             1         zfs           2.4.0-v1.12.0
-```
-
-```console
-talosctl -n nas02 read /proc/modules | grep zfs
-```
-
-should show:
-
-```console
-zfs 6631424 7 - Live 0x0000000000000000 (PO)
-spl 135168 1 zfs, Live 0x0000000000000000 (O)
-```
-
-To verify AES‑GCM support on your Talos node:acltype
-
-```console
-talosctl -n nas02 read /proc/crypto | grep gcm
-```
-
-should show:
-
-```console
-name         : rfc4106(gcm(aes))
-driver       : rfc4106-gcm-aesni-avx
-name         : gcm(aes)
-driver       : generic-gcm-aesni-avx
-name         : rfc4106(gcm(aes))
-driver       : rfc4106-gcm-aesni
-name         : gcm(aes)
-driver       : generic-gcm-aesni
-```
-
-```console
-kubectl -n kube-system debug -it --profile sysadmin --image=alpine node/nas02 && kubectl delete pods -n kube-system -l app.kubernetes.io/managed-by=kubectl-debug
-```
-
-```console
-apk add openssl
-```
-
-```console
-mkdir -p /host/var/mnt/pool
-```
-
-<!--
-```console
-ln -s /host/var/lib/zfs /var/lib/zfs
-```
--->
-
-```console
-openssl rand -hex 32 > /host/var/lib/zfs/encryption.key
-```
-
-store in [secrets.techtales.io/](https://secrets.techtales.io/ui/vault/secrets/infra/show/techtales/nas/nas02)
-
-```console
-chmod 600 /host/var/lib/zfs/encryption.key
-```
-
-```console
-chroot /host zpool create -f \
-  -o ashift=12 \
-  -O acltype=posixacl \
-  -O compression=lz4 \
-  -O dnodesize=auto \
-  -O normalization=formD \
-  -O relatime=off \
-  -O xattr=sa \
-  -O encryption=aes-256-gcm \
-  -O keylocation=file:///var/lib/zfs/encryption.key \
-  -O keyformat=hex \
-  -O mountpoint="legacy" \
-  pool0 mirror /dev/sda /dev/sdb
-```
-
-```console
-chroot /host zpool status
-```
-
-```console
-pool  : zfs-pool
-state : ONLINE
-config:
-
-  NAME        STATE     READ WRITE CKSUM
-  zfs-pool    ONLINE       0     0     0
-  mirror-0    ONLINE       0     0     0
-  sda         ONLINE       0     0     0
-  sdb         ONLINE       0     0     0
-
-errors: No known data errors
-```
-
-> I needed to restart the node in order to make the zfsvolume work as expected in openebs
-
-## create named datasets
-
-create an openebs zfsvolume
-
-## DR
-
-### restore the encryption key
-
-```terminal
-echo "my-secret-key0123456789" > /host/var/lib/zfs/encryption.key
-chmod 600 /host/var/lib/zfs/encryption.key
-```
-
-### verify if the pool can be imported
-
-```console
-chroot /host zpool import
-```
-
-```console
-  pool: glacier
-    id: 17419615542118046973
-state: ONLINE
-action: The pool can be imported using its name or numeric identifier.
-config:
-
-        glacier     ONLINE
-          mirror-0  ONLINE
-            sdb     ONLINE
-            sda     ONLINE
-```
-
-### import the pool
-
-```console
-chroot /host zpool import -l glacier
-```
-
-```console
-1 / 1 keys successfully loaded
-```
-
-### test
-
-```console
-chroot /host zpool status
-```
-
-```console
-  pool: glacier
-state: ONLINE
-  scan: resilvered 0B in 00:00:00 with 0 errors on Sat Dec 27 21:46:22 2025
-config:
-
-        NAME        STATE     READ WRITE CKSUM
-        glacier     ONLINE       0     0     0
-          mirror-0  ONLINE       0     0     0
-            sdb     ONLINE       0     0     0
-            sda     ONLINE       0     0     0
-
-errors: No known data errors
-```
+The predecessor deployment ran Talos on `nas01`/`nas02` with the ZFS extension and a mirrored pool. See [Installation](installation.md) for that historical material. The current host uses NixOS and the pool layout above.

@@ -1,0 +1,40 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/catalog-info.json
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: minio-nas
+  description: |
+    S3-compatible object store for the clusters on the pgsty/silo image. Runs as a doco-cd
+    compose stack on the nas host. Traefik serves the S3 API at s3.techtales.io and the console
+    at minio.techtales.io. Data lives on /mnt/tank/minio.
+  annotations:
+    backstage.io/techdocs-ref: dir:.
+    github.com/project-slug: tyriis/home-ops
+  links:
+    - url: https://github.com/tyriis/home-ops/tree/main/docker/deploy/minio
+      title: Shared compose definition
+      icon: github
+      type: github-repository
+    - url: https://github.com/tyriis/home-ops/tree/main/docker/nas/minio
+      title: Host stack (nas)
+      icon: github
+      type: github-repository
+    - url: https://s3.techtales.io
+      title: S3 API
+      icon: dashboard
+      type: other
+    - url: https://minio.techtales.io
+      title: Console
+      icon: dashboard
+      type: other
+  tags:
+    - s3
+    - minio
+    - silo
+    - nas
+spec:
+  type: service
+  lifecycle: production
+  system: nas
+  owner: home-ops
