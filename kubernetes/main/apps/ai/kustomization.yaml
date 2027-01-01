@@ -13,3 +13,4 @@ resources:
   - ./mcp-gh-grep/flux-sync.yaml
   - ./mcp-github/flux-sync.yaml
   - ./unifi-mcp/flux-sync.yaml
+  - ./ha-mcp/flux-sync.yaml

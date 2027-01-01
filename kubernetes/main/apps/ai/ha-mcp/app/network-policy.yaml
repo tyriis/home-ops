@@ -1,0 +1,47 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.k8s.io/networkpolicy_v1.json
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ${APP}-backend
+spec:
+  # The MCP backend StatefulSet created by the ToolHive operator. Only the proxy
+  # runner may reach it, so a caller cannot bypass the Cedar policy in
+  # spec.authzConfig by dialling the backend Service mcp-${APP}:8086 directly.
+  podSelector:
+    matchLabels:
+      app: ha-mcp
+      toolhive: "true"
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              toolhive-name: ha-mcp
+      ports:
+        - protocol: TCP
+          port: 8086
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.k8s.io/networkpolicy_v1.json
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ${APP}-proxy
+spec:
+  podSelector:
+    matchLabels:
+      toolhive: "true"
+      toolhive-name: ha-mcp
+      app: mcpserver
+  policyTypes:
+    - Ingress
+  ingress:
+    # Envoy Gateway data plane: the only path into the MCP proxy
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: networking
+      ports:
+        - protocol: TCP
+          port: 8080
