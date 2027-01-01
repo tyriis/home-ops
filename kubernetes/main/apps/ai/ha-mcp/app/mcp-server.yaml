@@ -1,0 +1,73 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/toolhive.stacklok.dev/mcpserver_v1alpha1.json
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServer
+metadata:
+  name: ha-mcp
+spec:
+  image: ghcr.io/homeassistant-ai/ha-mcp:10.1.0@sha256:200115289372e6d5de4977e61c93a13a8d05ea8ab622fcc84cd7698269b3ef91
+  args:
+    - ha-mcp-web
+  transport: streamable-http
+  mcpPort: 8086
+  proxyPort: 8080
+  env:
+    - name: MCP_HOST
+      value: 0.0.0.0
+    - name: MCP_PORT
+      value: "8086"
+    - name: MCP_BASE_URL
+      value: https://ha-mcp.techtales.io
+    - name: LOG_LEVEL
+      value: info
+  secrets:
+    - name: ha-mcp-env
+      key: HOMEASSISTANT_URL
+      targetEnvName: HOMEASSISTANT_URL
+    - name: ha-mcp-env
+      key: HOMEASSISTANT_TOKEN
+      targetEnvName: HOMEASSISTANT_TOKEN
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  # Reloader rolls the backend when the Secret changes; the operator does not.
+  podTemplateSpec:
+    metadata:
+      annotations:
+        reloader.stakater.com/auto: "true"
+  authzConfig:
+    type: inline
+    inline:
+      policies:
+        - 'permit(principal, action == Action::"call_tool", resource);'
+        - |
+          forbid(principal, action == Action::"call_tool", resource)
+          when {
+            [
+              "ha_restart",
+              "ha_manage_backup",
+              "ha_manage_security_policy",
+              "ha_manage_app",
+              "ha_manage_radio",
+              "ha_manage_pipeline",
+              "ha_dev_manage_mcp_server",
+              "ha_remove_device",
+              "ha_remove_entity",
+              "ha_remove_area_or_floor",
+              "ha_remove_zone",
+              "ha_remove_todo_item",
+              "ha_remove_helpers_integrations",
+              "ha_remove_group",
+              "ha_config_remove_automation",
+              "ha_config_remove_script",
+              "ha_config_remove_scene",
+              "ha_config_remove_group",
+              "ha_config_remove_calendar_event",
+              "ha_config_delete_dashboard",
+              "ha_config_delete_dashboard_resource"
+            ].contains(resource.name)
+          };
+      entitiesJson: "[]"
