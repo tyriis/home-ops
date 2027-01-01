@@ -1,279 +1,56 @@
-<!-- markdownlint-disable MD033 -->
-<!-- markdownlint-disable MD046 -->
-<!-- markdownlint-disable MD013 -->
+# NixOS Installation
 
-# System: nas
+`nas` runs NixOS from this repository's flake. `nixos/flake.nix` composes `nixos/modules/docker-lane.nix`,
+`nixos/modules/hardening.nix`, `nixos/hosts/nas.nix`, and `nixos/hosts/hardware-nas.nix`.
+Storage creation precedes the OS install. The [Pool Rebuild Runbook](pool-rebuild.md) owns the pool and dataset steps.
 
-Historical Talos-era notes for the predecessor `nas01`/`nas02` cluster. The current host is `nas` on NixOS. See [Pool Rebuild Runbook](pool-rebuild.md) for the current host install and rebuild path.
+## Host facts
 
-## Installation and Configuration
+| Fact                 | Value                                                                                                                                                                |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hostname / address   | `nas` / 192.168.100.2. A UniFi reservation follows the bond0 MAC.                                                                                                    |
+| Network              | LACP bond0 (802.3ad) over two Intel I226-V NICs. The MAC pins to `c8:ff:bf:00:ef:da`.                                                                                |
+| Network prerequisite | Configure both UniFi switch ports with the same LACP port profile before the first boot. `systemd-networkd` has no fallback, and unconfigured ports mean no carrier. |
+| Root SSH             | Provided by `docker-lane`. Port 22, plus the initrd escape lane on port 2222. Stage 1 needs the `igc` and `bonding` modules, and the host declares them.             |
+| hostId               | `a2939797`. ZFS uses it for pool reservations. Keep the value on the same chassis.                                                                                   |
 
-<!-- This section describes the steps required to install and configure the system, including any prerequisites and dependencies. -->
+## Boot disk layout
 
-### Bootstrap Talos
+Boot disk: WD Black SN720 256G, serial `175015423704`.
 
-<!-- This section describes the steps required to bootstrap the talos nodes, including any prerequisites and dependencies. -->
+| Partition | Size    | Filesystem | Purpose                                       |
+| --------- | ------- | ---------- | --------------------------------------------- |
+| p1        | 512 MiB | vfat       | `/boot` ESP with systemd-boot (fleet pattern) |
+| p2        | 20 GiB  | none       | RAW ZFS SLOG member. Never format it.         |
+| p3        | rest    | btrfs      | `nasroot` mounted at `/` with `compress=zstd` |
 
-To inital install Talos Linux on the NUC devices, I currently use an USB thumb drive. For further details check the official [getting-started guide](https://docs.siderolabs.com/talos/v1.11/getting-started/getting-started/)
+No swap partition. 32 GiB RAM plus zram covers the host.
 
-### Setup SOPS key
+## Install steps
 
-<!-- This section describes the steps required to configure and use sops with age, including any prerequisites and dependencies. -->
+The declared values (filesystem UUIDs, kernel modules, mounts) live in `nixos/hosts/hardware-nas.nix` and came from the 2026-12-20 installer session. Steps marked **UNVERIFIED** are reconstructed installer mechanics, not quoted notes.
 
-I am currently using SOPS with age.
+1. Boot the NixOS live ISO. **UNVERIFIED:** the exact ISO build is reconstructed.
+2. Create the `tank` and `fast` pools and their datasets first, per the [Pool Rebuild Runbook](pool-rebuild.md). The OS install depends on them because the Docker data-root and the NFS exports live on those pools.
+3. Partition the boot NVMe per the table above. Leave p2 RAW.
+4. Format p1 as vfat and p3 as btrfs. Mount them at `/mnt/boot` and `/mnt`. **UNVERIFIED:** the mount steps are reconstructed.
+5. Check the filesystem UUIDs against `nixos/hosts/hardware-nas.nix` with `blkid`. Update the file and commit the change when a disk is replaced.
+6. Install from a checkout of this repository: `nixos-install --flake .#nas`. **UNVERIFIED:** the invocation details are reconstructed.
+7. Reboot. Run the first-boot probes from step 8 of the runbook: `zfs-data-import` active, both pools `ONLINE`, `exportfs -v` showing the 7 exports, and the Docker data-root at `/mnt/fast/docker`.
+8. Seed the rebuild tree: copy the repository `nixos/` tree to `/root/nixos` on the host. It is a seeded copy, not a git checkout.
+9. Restore the doco-cd bootstrap per step 9 of the runbook.
 
-for further informations on how to create your first key check [the sops repo](https://github.com/getsops/sops) and [the age repo](https://github.com/FiloSottile/age)
+## Rebuild after changes
 
-```bash
-mkdir -p ~/.config/age && age-keygen >> ~/.config/age/keys.txt
+The doco-cd stacks sync themselves from git. Only the NixOS layer needs a rebuild:
+
+```sh
+ssh root@nas.techtales.io "cd /root/nixos && nixos-rebuild switch --flake '.#nas' && systemctl restart docker && exportfs -ra"
 ```
 
-### prepare talos config
+Compare the seeded tree against the repository before a rebuild. A `nixos-rebuild switch` from the seed only checks the seed, not `origin/main`:
 
-[talhelper](https://github.com/budimanjojo/talhelper) should be available on the system
-
-```bash
-talhelper -v
+```sh
+git -C ~/projects/tyriis/home-ops fetch origin +refs/heads/main:refs/remotes/origin/main
+git -C ~/projects/tyriis/home-ops archive origin/main nixos | ssh root@nas.techtales.io "tar -x -C /tmp && diff -r /tmp/nixos /root/nixos && rm -rf /tmp/nixos"
 ```
-
-<details><summary>Output</summary>
-
-```bash
-➜ talhelper version 1.9.3
-```
-
-</details>
-
-Generate secrets with talhelper:
-
-```bash
-talhelper gensecret > talsecret.sops.yaml
-```
-
-Encrypt the generated secrets with sops:
-
-```bash
-sops -e -i talsecret.sops.yaml
-```
-
-Create the `talconfig.yaml`, check [examples](https://github.com/budimanjojo/talhelper).
-
-Generate the talos configuration files:
-
-```bash
-talhelper genconfig
-```
-
-<details><summary>Output</summary>
-
-```bash
-talhelper genconfig
-generated config for nas01 in ./clusterconfig/nas-nas01.yaml
-generated config for nas02 in ./clusterconfig/nas-nas02.yaml
-generated client config in ./clusterconfig/talosconfig
-generated .gitignore file in ./clusterconfig/.gitignore
-```
-
-</details>
-
-You should have the following folder structure now:
-
-```console
-.
-├── clusterconfig
-│   ├── .gitignore
-│   ├── nas-nas01.yaml
-│   ├── nas-nas02.yaml
-│   └── talosconfig
-├── talconfig.yaml
-└── talsecret.sops.yaml
-```
-
-### first node (control-plane)
-
-Download [Talos Linux](https://github.com/siderolabs/talos/releases)
-
-Flash with a tool like [etcher](https://etcher.balena.io/)
-
-Boot the 1st node from usb drive.
-
-!!! note
-
-    Assure the IP on the 1st node matches the configuration from your configuration
-
-On your workstation run:
-
-```bash
-talosctl apply-config --insecure \
-  --nodes 192.168.100.11 \
-  --file clusterconfig/nas-nas01.yaml
-```
-
-Assure you set the TALCONFIG env variable
-
-```bash
-env | grep TALOSCONFIG
-```
-
-<details><summary>Output</summary>
-
-```bash
-TALOSCONFIG=/home/nils/projects/tyriis/home-ops/talos/nas/clusterconfig/talosconfig
-```
-
-</details>
-
-Bootstrap the control-plane
-
-```bash
-talosctl bootstrap --nodes 192.168.100.11
-```
-
-### kubeapi access
-
-In order to be able to access the kubernetes cluster api, run:
-
-```bash
-talosctl kubeconfig \
-  --nodes 192.168.100.11 \
-  --force
-```
-
-The kubeconfig should be created and you should be able to access the cluster with the following command:
-
-```bash
-kubectl get nodes
-```
-
-<details><summary>Output</summary>
-
-```bash
-NAME    STATUS     ROLES           AGE   VERSION
-nas01   NotReady   control-plane   64s   v1.34.2
-```
-
-</details>
-
-### more nodes
-
-Lets add the other node to our cluster:
-
-Boot the 2nd node from usb drive.
-
-!!! note
-
-    Assure the IP on the 2nd node matches the configuration from your configuration
-
-On your workstation run:
-
-```bash
-talosctl apply-config --insecure \
-  --nodes 192.168.100.12 \
-  --file clusterconfig/nas-nas02.yaml
-```
-
-Lets check our nodes:
-
-```bash
-kubectl get nodes
-```
-
-<details><summary>Output</summary>
-
-```bash
-NAME      STATUS   ROLES           AGE    VERSION
-talos01   Ready    control-plane   6m     v1.26.3
-talos02   Ready    control-plane   4m     v1.26.3
-talos03   Ready    control-plane   2m     v1.26.3
-talos04   Ready    <none>          9s     v1.26.3
-```
-
-</details>
-
-### Install metrics server
-
-Create the following file:
-
-```yaml linenums="1" title="metrics-server/kustomization.yaml"
----
-# yaml-language-server: $schema=https://json.schemastore.org/kustomization
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-helmCharts:
-  - name: metrics-server
-    repo: https://kubernetes-sigs.github.io/metrics-server
-    version: 3.8.4
-    releaseName: metrics-server
-    namespace: kube-system
-    valuesFile: values.yaml
-commonAnnotations:
-  meta.helm.sh/release-name: metrics-server
-  meta.helm.sh/release-namespace: kube-system
-commonLabels:
-  app.kubernetes.io/managed-by: Helm
-```
-
-!!! note
-
-    For the latest release version check the repo!
-
-Create the values file:
-
-```yaml linenums="1" title="metrics-server/values.yaml"
----
-metrics:
-  enabled: false
-serviceMonitor:
-  enabled: false
-```
-
-Render and apply the manifests:
-
-```bash
-kubectl kustomize --enable-helm metrics-server | kubectl apply -f -
-```
-
-### Install kubelet-csr-approver
-
-Create the following file:
-
-```yaml linenums="1" title="kubelet-csr-approve/kustomization.yaml"
----
-# yaml-language-server: $schema=https://json.schemastore.org/kustomization
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-helmCharts:
-  - name: kubelet-csr-approver
-    repo: https://postfinance.github.io/kubelet-csr-approver
-    version: 1.0.0
-    releaseName: kubelet-csr-approver
-    namespace: kube-system
-    valuesFile: values.yaml
-commonAnnotations:
-  meta.helm.sh/release-name: kubelet-csr-approver
-  meta.helm.sh/release-namespace: kube-system
-commonLabels:
-  app.kubernetes.io/managed-by: Helm
-```
-
-!!! note
-
-    For the latest release version check the repo!
-
-Create the values file:
-
-```yaml linenums="1" title="kubelet-csr-approve/values.yaml"
----
-providerRegex: |
-  ^(talos-flux)$
-```
-
-Render and apply the manifests:
-
-```bash
-kubectl kustomize --enable-helm kubelet-csr-approver | kubectl apply -f -
-```
-
-### Install flux
-
-<!-- This section provides detailed instructions on how to install flux, including how to perform specific tasks and how to navigate the system's user interface. -->

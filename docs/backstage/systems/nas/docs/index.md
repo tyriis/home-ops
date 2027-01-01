@@ -76,7 +76,7 @@ The 7 central metric jobs are `node-exporter`, `smartctl-exporter`, `zfs-exporte
 
 ## Documentation
 
-- [Installation](installation.md) — historical install notes from the predecessor `nas01`/`nas02` deployment.
+- [Installation](installation.md) — NixOS install: network prerequisites, boot disk layout, flake install, first-boot probes.
 - [NFS Server](nfs-server.md) — the knfsd export contract and consumer rules.
 - [ZFS](zfs.md) — ZFS pool layout, encryption, and disaster recovery.
 - [CSI lane benchmark](csi-bench.md) — fio numbers for the `nfs-nas` class and the rules they set.

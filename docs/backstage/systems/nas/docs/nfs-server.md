@@ -43,7 +43,3 @@ Dataset ownership must match the consuming pod UID and GID, which is 1000:1000 f
 A restore from TrueNAS-era backups can preserve old owners (for example, syncthing ran 3001:3001).
 Re-chown writable datasets to 1000:1000 after a restore before reattaching them. Example:
 `chown -R 1000:1000 /mnt/tank/syncthing`.
-
-## History
-
-The earlier btrfs `/dev/sda` recipe is removed. Git history and [Installation](installation.md) carry the predecessor setup notes.

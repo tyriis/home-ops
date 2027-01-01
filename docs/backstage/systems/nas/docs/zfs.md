@@ -74,7 +74,3 @@ zfs load-key -a
 zfs mount -a
 exportfs -ra
 ```
-
-## History
-
-The predecessor deployment ran Talos on `nas01`/`nas02` with the ZFS extension and a mirrored pool. See [Installation](installation.md) for that historical material. The current host uses NixOS and the pool layout above.
