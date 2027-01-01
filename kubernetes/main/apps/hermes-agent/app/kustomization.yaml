@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ./configmap.yaml
   - ./external-secret.yaml
+  - ./external-secret-serve.yaml
   - ./helm-release.yaml
   - ./mcp-overlay.yaml
   - ./network-policy.yaml
