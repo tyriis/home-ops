@@ -108,7 +108,7 @@ Concrete parameters:
 
 - Good, because its content-addressed 4 MiB chunks give cross-file dedup and compression. Disk economics for multi-revision hoarding are better.
 - Neutral, because an S3 (MinIO) backend is available. A MinIO endpoint on the same HDD pool adds a per-object tax on ~50,000 chunk reads per big model. That path is strictly slower on this hardware.
-- Bad, because it is 5 stars / single-maintainer, and its SQLite index runs in WAL mode (unusable on network filesystems). That forces local-disk metadata. Its behavior for Xet-backed repos with `hf_xet` clients is untested.
+- Bad, because it is 5 stars / single-maintainer, and its SQLite index runs in WAL mode (unusable on network filesystems). That forces local-disk metadata. We did not test its behavior for Xet-backed repos with `hf_xet` clients.
 
 ### kkRepo huggingface-proxy repository type
 
@@ -118,7 +118,7 @@ Concrete parameters:
 
 ### Dragonfly (d7y.io) with hf:// backend
 
-- Good, because it is CNCF-graduated, the `hf://` backend is real (models/datasets/Spaces, revision pinning, gated tokens), and it also accelerates OCI image distribution with cross-registry blob dedup.
+- Good, because CNCF graduated it. The `hf://` backend is real (models/datasets/Spaces, revision pinning, gated tokens). It also accelerates OCI image distribution with cross-registry blob dedup.
 - Neutral, because at two inference systems on a LAN the P2P fan-out benefit is negligible.
 - Bad, because it cannot serve native HF clients. Access requires explicit `dfget` calls, and output is not the `HF_HOME` cache format (invisible to `HF_HUB_OFFLINE`). `hf://` is not wired into preheat, so there is no warm without a pod.
 - Bad, because seed-peer retention is TTL-only with no pinning. The client is a weekly-churning Rust project with thin HF docs, and at evaluation time the client origin HTTPS used a no-verify TLS mode.
