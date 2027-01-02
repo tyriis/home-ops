@@ -43,7 +43,7 @@ spec:
                         - name: pushsecret-name
                         - name: event-type
                     container:
-                      image: alpine/openssl:3.5.10@sha256:f401ae0371b85a817461243aed367f9381e71189c284c8939d6f0addd97ab002
+                      image: alpine/openssl:3.5.10@sha256:c8bfb794b7054fde06ebe78d0ae996fbaad09f9288e8ee503e35445b735a2f85
                       command: [sh, -c]
                       args:
                         - |
