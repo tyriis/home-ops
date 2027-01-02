@@ -16,7 +16,7 @@ services:
     container_name: zfs-exporter
     devices:
       - /dev/zfs
-    image: ghcr.io/pdf/zfs_exporter:v2@sha256:4a32a55665c5ebe54131adb735bdd9fdbc8f55df660b3d6a0390758b69f1c45d
+    image: ghcr.io/pdf/zfs_exporter:v3@sha256:30a09606c4801215d97c497338ad865c9fd186d1b288bf175c679ca99ebe08fd
     logging:
       driver: json-file
       options:
